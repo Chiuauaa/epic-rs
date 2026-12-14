@@ -6,10 +6,15 @@ mod graphql;
 pub mod launcher;
 pub mod library;
 pub mod ownership;
+pub mod parts;
 pub mod playtime;
+pub mod realtime;
 pub mod saves;
 pub mod shop;
+pub mod signature;
+pub mod social;
 pub mod store;
+pub mod update;
 
 use std::time::Duration;
 

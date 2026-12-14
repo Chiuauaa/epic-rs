@@ -71,8 +71,8 @@ msgstr "Más jugados"
 msgid "Buscando seus jogos…"
 msgstr "Buscando tus juegos…"
 
-msgid "Conecte uma conta da Epic na aba Contas."
-msgstr "Conecta una cuenta de Epic en la pestaña Cuentas."
+msgid "Conecte uma conta na aba Contas."
+msgstr "Conecta una cuenta en la pestaña Cuentas."
 
 msgid "Nenhum favorito ainda. Abra um jogo e clique na estrela."
 msgstr "Aún no hay favoritos. Abre un juego y haz clic en la estrella."
@@ -1976,3 +1976,603 @@ msgstr "oauth.json no es válido. Comprueba client_id y client_secret."
 
 msgid "configure o cliente OAuth da Epic em oauth.json para conectar uma conta"
 msgstr "Configura el cliente OAuth de Epic en oauth.json para conectar una cuenta."
+
+msgid "não consegui falar com a GOG"
+msgstr "no pude comunicarme con GOG"
+
+msgid "a GOG recusou o login; entre de novo"
+msgstr "GOG rechazó el inicio de sesión. Vuelve a iniciar sesión."
+
+msgid "a GOG respondeu com erro {status}"
+msgstr "GOG respondió con el error {status}"
+
+msgid "a GOG respondeu num formato inesperado"
+msgstr "GOG respondió en un formato inesperado"
+
+msgid "a GOG recusou a consulta da biblioteca"
+msgstr "GOG rechazó la consulta de la biblioteca"
+
+msgid "a GOG não oferece download deste jogo"
+msgstr "GOG no ofrece la descarga de este juego"
+
+msgid "a GOG não disse como conferir {:?}"
+msgstr "GOG no indicó cómo verificar {:?}"
+
+msgid "a GOG não entregou a lista de arquivos"
+msgstr "GOG no proporcionó la lista de archivos"
+
+msgid "a lista de arquivos da GOG está corrompida"
+msgstr "la lista de archivos de GOG está dañada"
+
+msgid "Abre a página da própria GOG. Os jogos aparecem junto com os da Epic. O epic-rs não vê a sua senha."
+msgstr "Abre la página de la propia GOG. Los juegos aparecen junto con los de Epic. epic-rs no ve tu contraseña."
+
+msgid "Entrar com a GOG"
+msgstr "Iniciar sesión con GOG"
+
+msgid "configure o cliente OAuth da GOG em gog-oauth.json para conectar uma conta"
+msgstr "configura el cliente OAuth de GOG en gog-oauth.json para conectar una cuenta"
+
+msgid "gog-oauth.json inválido; confira client_id e client_secret"
+msgstr "gog-oauth.json no válido; revisa client_id y client_secret"
+
+msgid "a GOG não liberou o download deste jogo"
+msgstr "GOG no autorizó la descarga de este juego"
+
+msgid "a GOG não diz como abrir este jogo"
+msgstr "GOG no indica cómo abrir este juego"
+
+msgid "não consegui procurar uma versão nova do epic-rs"
+msgstr "No se pudo buscar una versión nueva de epic-rs"
+
+msgid "O epic-rs {version} já saiu. Baixe em Ajustes."
+msgstr "Ya salió epic-rs {version}. Descárgalo en Ajustes."
+
+msgid "Versão nova do epic-rs"
+msgstr "Versión nueva de epic-rs"
+
+msgid "A {} já saiu. O botão abre a página para baixar."
+msgstr "Ya salió la {}. El botón abre la página de descarga."
+
+msgid "Baixar"
+msgstr "Descargar"
+
+msgid "cor inválida: {text:?}; use o formato #rrggbb"
+msgstr "Color no válido: {text:?}. Usa el formato #rrggbb."
+
+msgid "isso não é um tema do epic-rs"
+msgstr "Esto no es un tema de epic-rs."
+
+msgid "neste tema o texto some no fundo; mude uma das cores"
+msgstr "En este tema el texto se pierde en el fondo. Cambia uno de los colores."
+
+msgid "Âmbar"
+msgstr "Ámbar"
+
+msgid "Oceano"
+msgstr "Océano"
+
+msgid "Floresta"
+msgstr "Bosque"
+
+msgid "Violeta"
+msgstr "Violeta"
+
+msgid "Preto"
+msgstr "Negro"
+
+msgid "Claro"
+msgstr "Claro"
+
+msgid "Meu tema"
+msgstr "Mi tema"
+
+msgid "Com essa cor o texto sumiria no fundo. Escolha uma mais diferente."
+msgstr "Con ese color el texto se perdería en el fondo. Elige uno más distinto."
+
+msgid "Abrir um tema"
+msgstr "Abrir un tema"
+
+msgid "Salvar o tema"
+msgstr "Guardar el tema"
+
+msgid "Tema salvo em {}."
+msgstr "Tema guardado en {}."
+
+msgid "Escolher a imagem de fundo"
+msgstr "Elegir la imagen de fondo"
+
+msgid "Imagens"
+msgstr "Imágenes"
+
+msgid "Aparência"
+msgstr "Apariencia"
+
+msgid "Tema"
+msgstr "Tema"
+
+msgid "Mudar qualquer item abaixo cria o seu próprio tema."
+msgstr "Cambiar cualquier elemento de abajo crea tu propio tema."
+
+msgid "Cor de destaque"
+msgstr "Color de acento"
+
+msgid "Botões e o que está selecionado. Escreva o código e aperte Enter."
+msgstr "Botones y lo que está seleccionado. Escribe el código y pulsa Enter."
+
+msgid "Cor do fundo"
+msgstr "Color del fondo"
+
+msgid "Cor dos painéis"
+msgstr "Color de los paneles"
+
+msgid "Cor do texto"
+msgstr "Color del texto"
+
+msgid "Cantos"
+msgstr "Esquinas"
+
+msgid "Retos"
+msgstr "Rectas"
+
+msgid "Suaves"
+msgstr "Suaves"
+
+msgid "Redondos"
+msgstr "Redondas"
+
+msgid "Tamanho das capas"
+msgstr "Tamaño de las portadas"
+
+msgid "Pequenas"
+msgstr "Pequeñas"
+
+msgid "Normais"
+msgstr "Normales"
+
+msgid "Grandes"
+msgstr "Grandes"
+
+msgid "Enormes"
+msgstr "Enormes"
+
+msgid "Imagem de fundo"
+msgstr "Imagen de fondo"
+
+msgid "Fica só neste computador, mesmo se você compartilhar o tema."
+msgstr "Se queda solo en este equipo, aunque compartas el tema."
+
+msgid "Tirar"
+msgstr "Quitar"
+
+msgid "Compartilhar o tema"
+msgstr "Compartir el tema"
+
+msgid "Salva as cores e medidas num arquivo, que outra pessoa pode abrir."
+msgstr "Guarda los colores y medidas en un archivo que otra persona puede abrir."
+
+msgid "Continuar jogando"
+msgstr "Seguir jugando"
+
+msgid "Nenhum jogo instalado ainda. Escolha um na biblioteca."
+msgstr "Aún no hay juegos instalados. Elige uno en la biblioteca."
+
+msgid "Sair do Big Picture"
+msgstr "Salir de Big Picture"
+
+msgid "Escolha as letras"
+msgstr "Elige las letras"
+
+msgid "Favoritar"
+msgstr "Añadir a favoritos"
+
+msgid "Escrever"
+msgstr "Escribir"
+
+msgid "Início"
+msgstr "Inicio"
+
+msgid "Big Picture"
+msgstr "Big Picture"
+
+msgid "Abas, com LB e RB"
+msgstr "Cambia de pestaña con LB y RB"
+
+msgid "Abre a janela de arquivos do sistema, que pede o mouse."
+msgstr "Abre el selector de archivos del sistema, que requiere un ratón."
+
+msgid "Abre a página de entrada numa janela, que pede teclado e mouse."
+msgstr "Abre la página de inicio de sesión en una ventana que requiere teclado y ratón."
+
+msgid "Abrir a pasta do jogo"
+msgstr "Abrir la carpeta del juego"
+
+msgid "Baixar a partir de"
+msgstr "Descargar a partir de"
+
+msgid "Baixar até"
+msgstr "Descargar hasta"
+
+msgid "Cancelar o download"
+msgstr "Cancelar la descarga"
+
+msgid "Conferir os saves na nuvem"
+msgstr "Comprobar las partidas en la nube"
+
+msgid "Conta padrão"
+msgstr "Cuenta predeterminada"
+
+msgid "Força da imagem de fundo"
+msgstr "Opacidad de la imagen de fondo"
+
+msgid "Fotos, com LB e RB"
+msgstr "Recorre las fotos con LB y RB"
+
+msgid "Gênero"
+msgstr "Género"
+
+msgid "Nada na fila. Abra um jogo e escolha Instalar."
+msgstr "No hay nada en la cola. Abre un juego y selecciona Instalar."
+
+msgid "Opções"
+msgstr "Opciones"
+
+msgid "Ordem"
+msgstr "Orden"
+
+msgid "Preço"
+msgstr "Precio"
+
+msgid "Tirar a imagem de fundo"
+msgstr "Quitar la imagen de fondo"
+
+msgid "1 mensagem nova"
+msgstr "1 mensaje nuevo"
+
+msgid "AMIGOS"
+msgstr "AMIGOS"
+
+msgid "Aceitar"
+msgstr "Aceptar"
+
+msgid "Adicionar"
+msgstr "Añadir"
+
+msgid "Agora você e {name} são amigos."
+msgstr "Ahora tú y {name} sois amigos."
+
+msgid "Alguém"
+msgstr "Alguien"
+
+msgid "Amigos"
+msgstr "Amigos"
+
+msgid "Amigos ({})"
+msgstr "Amigos ({})"
+
+msgid "Aparecer conectado para os amigos"
+msgstr "Aparecer conectado para los amigos"
+
+msgid "Ausente"
+msgstr "Ausente"
+
+msgid "Buscar ou adicionar pelo nome"
+msgstr "Buscar o añadir por nombre"
+
+msgid "Conectado"
+msgstr "Conectado"
+
+msgid "Conversa"
+msgstr "Conversación"
+
+msgid "Desconectado"
+msgstr "Desconectado"
+
+msgid "Desfazer a amizade"
+msgstr "Eliminar de amigos"
+
+msgid "Desfazer a amizade com {name}?"
+msgstr "¿Eliminar a {name} de tus amigos?"
+
+msgid "Enviando…"
+msgstr "Enviando…"
+
+msgid "Enviar"
+msgstr "Enviar"
+
+msgid "Escolha alguém para conversar."
+msgstr "Elige a alguien para conversar."
+
+msgid "Escreva uma mensagem"
+msgstr "Escribe un mensaje"
+
+msgid "Esperando a resposta"
+msgstr "Esperando la respuesta"
+
+msgid "Hoje"
+msgstr "Hoy"
+
+msgid "Jogando {game}"
+msgstr "Jugando a {game}"
+
+msgid "Mensagens anteriores"
+msgstr "Mensajes anteriores"
+
+msgid "NA EPIC"
+msgstr "EN EPIC"
+
+msgid "Nenhuma mensagem ainda."
+msgstr "Todavía no hay mensajes."
+
+msgid "Ninguém por aqui. Escreva um nome acima para procurar na Epic."
+msgstr "No hay nadie aquí. Escribe un nombre arriba para buscar en Epic."
+
+msgid "Não mudei como você aparece para os amigos: {error:#}"
+msgstr "No se pudo cambiar cómo te ven tus amigos: {error:#}"
+
+msgid "OUTRAS CONVERSAS"
+msgstr "OTRAS CONVERSACIONES"
+
+msgid "Ontem"
+msgstr "Ayer"
+
+msgid "PEDIDOS DE AMIZADE"
+msgstr "SOLICITUDES DE AMISTAD"
+
+msgid "PEDIDOS ENVIADOS"
+msgstr "SOLICITUDES ENVIADAS"
+
+msgid "Pedido enviado a {name}."
+msgstr "Solicitud enviada a {name}."
+
+msgid "Procurar na Epic"
+msgstr "Buscar en Epic"
+
+msgid "Quer ser seu amigo"
+msgstr "Quiere ser tu amigo"
+
+msgid "Recusar"
+msgstr "Rechazar"
+
+msgid "Rolar, com LB e RB"
+msgstr "Desplázate con LB y RB"
+
+msgid "a Epic não aceitou o pedido de amizade"
+msgstr "Epic no aceptó la solicitud de amistad"
+
+msgid "a Epic não confirmou o envio da mensagem"
+msgstr "Epic no confirmó el envío del mensaje"
+
+msgid "a Epic não removeu a amizade"
+msgstr "Epic no eliminó la amistad"
+
+msgid "a Epic recusou a chave das mensagens"
+msgstr "Epic rechazó la clave de los mensajes"
+
+msgid "a Epic recusou a consulta das chaves"
+msgstr "Epic rechazó la consulta de las claves"
+
+msgid "a Epic recusou o pedido ao serviço de amigos"
+msgstr "Epic rechazó la solicitud al servicio de amigos"
+
+msgid "a Epic recusou o pedido ao serviço de amigos (HTTP {}, {code})"
+msgstr "Epic rechazó la solicitud al servicio de amigos (HTTP {}, {code})"
+
+msgid "a conexão com os amigos caiu"
+msgstr "se perdió la conexión con el servicio de amigos"
+
+msgid "a conversa não existe mais"
+msgstr "la conversación ya no existe"
+
+msgid "não consegui buscar as chaves da Epic"
+msgstr "no se pudieron obtener las claves de Epic"
+
+msgid "não consegui criar a chave das mensagens"
+msgstr "no se pudo crear la clave de los mensajes"
+
+msgid "não consegui falar com o serviço de amigos"
+msgstr "no se pudo contactar con el servicio de amigos"
+
+msgid "não consegui registrar a chave das mensagens"
+msgstr "no se pudo registrar la clave de los mensajes"
+
+msgid "o serviço de amigos respondeu num formato inesperado"
+msgstr "el servicio de amigos respondió en un formato inesperado"
+
+msgid "o serviço de chaves respondeu num formato inesperado"
+msgstr "el servicio de claves respondió en un formato inesperado"
+
+msgid "{count} mensagens novas"
+msgstr "{count} mensajes nuevos"
+
+msgid "{} pessoas"
+msgstr "{} personas"
+
+msgid "As partes de {} foram trocadas."
+msgstr "Se cambiaron las partes de {}."
+
+msgid "Escolher as partes"
+msgstr "Elegir partes"
+
+msgid "Nada mudou em {}."
+msgstr "Nada cambió en {}."
+
+msgid "Partes de {title}. Download de {}; ocupa {}."
+msgstr "Partes de {title}. Descarga de {}; ocupa {}."
+
+msgid "a lista de partes do jogo está corrompida"
+msgstr "la lista de partes del juego está dañada"
+
+msgid "a lista de partes do jogo mudou de formato"
+msgstr "la lista de partes del juego cambió de formato"
+
+msgid "com as partes escolhidas"
+msgstr "con las partes elegidas"
+
+msgid "não consegui buscar as partes do jogo"
+msgstr "no se pudieron obtener las partes del juego"
+
+msgid "{} não tem partes opcionais"
+msgstr "{} no tiene partes opcionales"
+
+msgid "Escolhe quais partes opcionais de um jogo instalado ficam no disco"
+msgstr "Elige qué partes opcionales de un juego instalado quedan en el disco"
+
+msgid "demonstração"
+msgstr "demo"
+
+msgid "Abrindo o pacote..."
+msgstr "Abriendo el paquete..."
+
+msgid "Chave"
+msgstr "Clave"
+
+msgid "Criar a chave"
+msgstr "Crear la clave"
+
+msgid "Crie uma chave na sua conta da itch.io e cole aqui. Ela fica só neste PC, e você pode apagá-la no site quando quiser."
+msgstr "Crea una clave en tu cuenta de itch.io y pégala aquí. Se queda solo en este PC, y puedes borrarla en el sitio cuando quieras."
+
+msgid "Qual arquivo de {title} baixar?"
+msgstr "¿Qué archivo de {title} descargar?"
+
+msgid "Qual destes abre {title}?"
+msgstr "¿Cuál de estos abre {title}?"
+
+msgid "a itch.io já tem outra versão de {}; atualize para reparar"
+msgstr "itch.io ya tiene otra versión de {}; actualízalo para repararlo"
+
+msgid "a itch.io não tem um download deste jogo para este sistema ({found} arquivos)"
+msgstr "itch.io no tiene una descarga de este juego para este sistema ({found} archivos)"
+
+msgid "a itch.io recusou a chave; crie outra e conecte a conta de novo"
+msgstr "itch.io rechazó la clave; crea otra y conecta la cuenta de nuevo"
+
+msgid "a itch.io recusou o pedido"
+msgstr "itch.io rechazó la solicitud"
+
+msgid "a itch.io respondeu num formato inesperado"
+msgstr "itch.io respondió en un formato inesperado"
+
+msgid "a lista de arquivos está corrompida"
+msgstr "la lista de archivos está dañada"
+
+msgid "baixa {}"
+msgstr "descarga {}"
+
+msgid "cole a chave que a itch.io mostrou"
+msgstr "pega la clave que mostró itch.io"
+
+msgid "escolha inválida"
+msgstr "elección no válida"
+
+msgid "este jogo é baixado de outro site, que o epic-rs não conhece; baixe pela página dele"
+msgstr "este juego se descarga de otro sitio que epic-rs no conoce; descárgalo desde su página"
+
+msgid "este pacote não é .zip nem .tar.gz, que são os que o epic-rs sabe abrir"
+msgstr "este paquete no es .zip ni .tar.gz, que son los que epic-rs sabe abrir"
+
+msgid "não achei no pacote um programa que este sistema abra"
+msgstr "no se encontró en el paquete un programa que este sistema pueda abrir"
+
+msgid "não consegui baixar o pacote da itch.io"
+msgstr "no se pudo descargar el paquete de itch.io"
+
+msgid "não consegui falar com a itch.io"
+msgstr "no se pudo contactar con itch.io"
+
+msgid "não consegui gravar o pacote"
+msgstr "no se pudo escribir el paquete"
+
+msgid "o pacote chegou incompleto"
+msgstr "el paquete llegó incompleto"
+
+msgid "o pacote está corrompido"
+msgstr "el paquete está dañado"
+
+msgid "o pacote está vazio"
+msgstr "el paquete está vacío"
+
+msgid "o pacote mudou durante a instalação; tente de novo"
+msgstr "el paquete cambió durante la instalación; inténtalo de nuevo"
+
+msgid "o pacote tem um atalho que o epic-rs não sabe instalar: {}"
+msgstr "el paquete tiene un enlace que epic-rs no sabe instalar: {}"
+
+msgid "o pacote tem um caminho inválido: {:?}"
+msgstr "el paquete tiene una ruta no válida: {:?}"
+
+msgid "os jogos da itch.io só mostram os arquivos depois de instalados"
+msgstr "los juegos de itch.io solo muestran sus archivos después de instalarse"
+
+msgid "{} tem uma versão nova."
+msgstr "{} tiene una versión nueva."
+
+msgid "Usar a GOG ou a itch.io"
+msgstr "Usar GOG o itch.io"
+
+msgid "{}: baixando {} ({})."
+msgstr "{}: descargando {} ({})."
+
+msgid "1 jogo"
+msgstr "1 juego"
+
+msgid "Componentes"
+msgstr "Componentes"
+
+msgid "Componentes instalados."
+msgstr "Componentes instalados."
+
+msgid "Instalando {name}..."
+msgstr "Instalando {name}..."
+
+msgid "Instalar os componentes do Windows"
+msgstr "Instalar los componentes de Windows"
+
+msgid "O Visual C++ e outros que o jogo pede. Instale se ele não abrir."
+msgstr "Visual C++ y otros que pide el juego. Instálalos si no se abre."
+
+msgid "Os componentes de {} foram instalados."
+msgstr "Se instalaron los componentes de {}."
+
+msgid "a GOG não entregou a lista de componentes"
+msgstr "GOG no entregó la lista de componentes"
+
+msgid "abra o jogo uma vez antes, para o ambiente dele existir"
+msgstr "abre el juego una vez antes, para que exista su entorno"
+
+msgid "com componentes sendo instalados"
+msgstr "instalando componentes"
+
+msgid "{failures} componente(s) não foram instalados"
+msgstr "{failures} componente(s) no se instalaron"
+
+msgid "{} não pede nenhum componente"
+msgstr "{} no pide ningún componente"
+
+msgid "Instala os componentes do Windows que um jogo pede, como o Visual C++"
+msgstr "Instala los componentes de Windows que pide un juego, como Visual C++"
+
+msgid "{name} não foi instalado ({status}); veja {}"
+msgstr "{name} no se instaló ({status}); consulta {}"
+
+msgid "a GOG não mostrou as conquistas desta conta"
+msgstr "GOG no mostró los logros de esta cuenta"
+
+msgid "Todas as plataformas"
+msgstr "Todas las plataformas"
+
+msgid "Todas as contas"
+msgstr "Todas las cuentas"
+
+msgid "Nenhuma conta desta plataforma. Entre pela aba Contas."
+msgstr "Ninguna cuenta de esta plataforma. Entra en la pestaña Cuentas."
+
+msgid "Mostrar os jogos de"
+msgstr "Mostrar los juegos de"
+
+msgid "Plataforma"
+msgstr "Plataforma"
+
+msgid "Plataforma e conta"
+msgstr "Plataforma y cuenta"

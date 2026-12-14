@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde::Deserialize;
 
-use super::{Chunk, ChunkPart, FileEntry, Guid, Manifest};
+use super::{Chunk, ChunkPart, FileEntry, FileHash, Guid, Manifest};
 use crate::i18n::tr;
 
 /// Este formato não informa o tamanho descomprimido; é sempre 1 MiB.
@@ -76,10 +76,10 @@ pub fn parse(bytes: &[u8]) -> Result<Manifest> {
             Ok(Chunk {
                 guid: guid(id)?,
                 rolling_hash: number(hash)?,
-                sha1: root
+                hash: root
                     .chunk_sha_list
                     .get(id)
-                    .map(|hash| hex20(hash))
+                    .map(|hash| hex20(hash).map(FileHash::Sha1))
                     .transpose()?,
                 group: number(&field(&root.data_group_list, "grupo")?)?.try_into()?,
                 window_size: WINDOW_SIZE,
@@ -95,8 +95,9 @@ pub fn parse(bytes: &[u8]) -> Result<Manifest> {
         .into_iter()
         .map(|file| {
             Ok(FileEntry {
-                sha1: blob(&file.file_hash)?
+                hash: blob(&file.file_hash)?
                     .try_into()
+                    .map(FileHash::Sha1)
                     .map_err(|_| anyhow!(tr!("hash inválido em {:?}", file.filename)))?,
                 path: file.filename,
                 symlink_target: file.symlink_target,
@@ -118,6 +119,7 @@ pub fn parse(bytes: &[u8]) -> Result<Manifest> {
         .collect::<Result<_>>()?;
 
     Ok(Manifest {
+        store: super::Store::Epic,
         version: number(&root.manifest_file_version)?.try_into()?,
         app_name: root.app_name_string,
         build_version: root.build_version_string,
@@ -128,6 +130,8 @@ pub fn parse(bytes: &[u8]) -> Result<Manifest> {
         prereq_args: root.prereq_args,
         chunks,
         files,
+        dependencies: Vec::new(),
+        addons: Vec::new(),
     })
 }
 

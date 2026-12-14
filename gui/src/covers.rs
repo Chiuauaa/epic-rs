@@ -116,12 +116,23 @@ impl Covers {
     }
 }
 
-/// Os ícones das conquistas ficam num servidor que recusa esses parâmetros.
+/// Os ícones das conquistas e as imagens das outras lojas não aceitam esses parâmetros.
 fn reduced(url: &str, width: u32, height: u32) -> String {
-    if url.contains("/epic-achievements/") {
+    let others = [
+        "/epic-achievements/",
+        ".gog-statics.com/",
+        "//img.itch.zone/",
+    ];
+    if others.iter().any(|part| url.contains(part)) {
         return url.to_owned();
     }
     format!("{url}?w={width}&h={height}&resize=1&quality=medium")
+}
+
+/// Uma imagem do disco da pessoa.
+pub fn read(path: &Path, width: u32, height: u32) -> Result<Pixels> {
+    let bytes = fs::read(path).with_context(|| tr!("não consegui ler {}", path.display()))?;
+    decode(&bytes, width, height)
 }
 
 fn decode(bytes: &[u8], width: u32, height: u32) -> Result<Pixels> {

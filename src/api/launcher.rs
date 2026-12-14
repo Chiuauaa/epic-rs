@@ -5,6 +5,7 @@ use reqwest::{Client, StatusCode, Url};
 use serde::Deserialize;
 use tracing::debug;
 
+use super::parts::Parts;
 use crate::i18n::tr;
 use crate::{library::GameEntry, manifest};
 
@@ -20,11 +21,15 @@ struct Build {
     /// SHA-1 do arquivo de manifest.
     hash: String,
     manifests: Vec<Location>,
+    #[serde(rename = "selectiveDownload", default)]
+    parts: Vec<Location>,
+    #[serde(rename = "sdMetaHash", default)]
+    parts_hash: String,
 }
 
 /// O mesmo manifest em servidores diferentes. A URL assinada é secreta.
 #[derive(Deserialize)]
-struct Location {
+pub(super) struct Location {
     uri: String,
     #[serde(rename = "queryParams", default)]
     params: Vec<Param>,
@@ -48,6 +53,7 @@ pub struct ManifestDownload {
     pub bytes: Vec<u8>,
     /// Endereços base dos chunks, com o que funcionou em primeiro lugar.
     pub servers: Vec<String>,
+    pub parts: Parts,
 }
 
 /// Baixa o manifest da versão para Windows, com o SHA-1 conferido.
@@ -103,7 +109,14 @@ pub async fn fetch_manifest(
                 if index < servers.len() {
                     servers.rotate_left(index);
                 }
-                return Ok(ManifestDownload { bytes, servers });
+                return Ok(ManifestDownload {
+                    bytes,
+                    servers,
+                    parts: Parts {
+                        places: build.parts,
+                        hash: build.parts_hash,
+                    },
+                });
             }
             Err(error) => {
                 debug!("servidor de manifest falhou: {error:#}");
@@ -118,6 +131,15 @@ pub async fn fetch_manifest(
 }
 
 async fn download(http: &Client, location: &Location, hash: &str) -> Result<Vec<u8>> {
+    let bytes = get(http, location).await?;
+    ensure!(
+        hex::encode(manifest::sha1(&bytes)).eq_ignore_ascii_case(hash),
+        tr!("o manifest baixado está corrompido")
+    );
+    Ok(bytes)
+}
+
+pub(super) async fn get(http: &Client, location: &Location) -> Result<Vec<u8>> {
     // Os parâmetros já vêm prontos; escapar de novo invalidaria a assinatura.
     let query: Vec<String> = location
         .params
@@ -138,9 +160,5 @@ async fn download(http: &Client, location: &Location, hash: &str) -> Result<Vec<
     }
     .await
     .map_err(reqwest::Error::without_url)?;
-    ensure!(
-        hex::encode(manifest::sha1(&bytes)).eq_ignore_ascii_case(hash),
-        tr!("o manifest baixado está corrompido")
-    );
     Ok(bytes.into())
 }

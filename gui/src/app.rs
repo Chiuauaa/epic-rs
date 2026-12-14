@@ -3,6 +3,10 @@
 //! O estado vive atrás de um `Mutex` e qualquer tarefa pode alterá-lo. Depois ela
 //! chama `render`, que agenda uma pintura na thread da janela.
 
+mod appearance;
+mod couch;
+mod friends;
+mod menu;
 mod shop;
 
 use std::{
@@ -34,15 +38,18 @@ use epic_rs::{
         achievements::{self, Achievement},
         http_client, playtime,
         store::{self, FreeGame},
+        update,
     },
     config,
     download::{
         install::{Progress, folder_name},
         limit::SPEED,
     },
+    gog::{account::code_from, is_gog},
     installed::{Choice, Registry},
+    itch::{self, is_itch},
     launch::proton::{self, Proton},
-    library::{self, GameEntry},
+    library::{self, GameEntry, is_epic},
     preferences::{Preferences, Sort},
     saves::State as SaveState,
     ui::{Question, Ui, size},
@@ -55,7 +62,8 @@ use crate::{
     desktop,
     queue::{Entry, Job, Queue, Status},
     state::{
-        Button, Group, Speed, button_for, describe, friendly, keep_unreachable, matches, played,
+        Button, Group, Origin, Platform, Speed, button_for, describe, friendly, keep_unreachable,
+        matches, played,
     },
     ui::{
         AccountItem, AchievementItem, AddonItem, App as Window, Detail, DownloadItem, GameItem,
@@ -127,6 +135,7 @@ struct State {
     query: String,
     installed_only: bool,
     group: Group,
+    origin: Origin,
     /// Conta → jogo → segundos, segundo a Epic.
     epic_time: EpicTime,
 
@@ -143,7 +152,7 @@ struct State {
     /// Último aviso de cada jogo, mostrado ao lado do botão.
     status: HashMap<String, String>,
     /// Download e espaço em disco, dos que já consultamos.
-    sizes: HashMap<String, (u64, u64)>,
+    sizes: HashMap<String, games::Summary>,
     cloud: HashMap<String, String>,
 
     covers: HashMap<String, Pixels>,
@@ -173,6 +182,14 @@ struct State {
     questions: VecDeque<(Question, oneshot::Sender<usize>)>,
     toast: Option<(u64, String, bool)>,
     toast_count: u64,
+    couch: couch::Couch,
+    friends: friends::Friends,
+    /// A página dos amigos está na tela.
+    friends_shown: bool,
+    /// Imagem de fundo, já no tamanho de mostrar.
+    backdrop: Option<Pixels>,
+    /// Versão do epic-rs que saiu depois desta.
+    new_version: Option<String>,
     /// Fechada, mas com o programa ainda funcionando.
     hidden: bool,
     tray: bool,
@@ -182,6 +199,15 @@ struct State {
 }
 
 impl State {
+    /// Responde a pergunta na tela e passa para a próxima.
+    fn answer(&mut self, choice: usize) {
+        if let Some((_, sender)) = self.questions.pop_front() {
+            let _ = sender.send(choice);
+        }
+        let next = self.questions.front();
+        self.couch.choice = next.map_or(0, |(question, _)| question.suggested);
+    }
+
     fn game(&self, app: &str) -> Option<&GameEntry> {
         self.games.iter().find(|game| game.app_name == app)
     }
@@ -199,8 +225,10 @@ impl State {
             .as_ref()
             .filter(|id| self.accounts.iter().any(|(known, _)| known == *id))
             .or(self.default_account.as_ref());
-        let found = self.accounts.iter().position(|(id, _)| Some(id) == wanted);
-        found.or((!self.accounts.is_empty()).then_some(0))
+        // As das outras lojas vêm depois das da Epic na lista.
+        let epic = || self.accounts.iter().take_while(|(id, _)| is_epic(id));
+        let found = epic().position(|(id, _)| Some(id) == wanted);
+        found.or(epic().next().map(|_| 0))
     }
 
     fn is_official(&self, app: &str) -> bool {
@@ -218,6 +246,7 @@ impl State {
         self.games
             .iter()
             .filter(|game| !game.hidden && self.is_installed(&game.app_name))
+            .filter(|game| self.origin.accepts(game))
             .max_by_key(|game| self.registry.last_played.get(&game.app_name))
     }
 
@@ -297,6 +326,7 @@ impl State {
                 !game.hidden
                     && (!self.installed_only || self.is_installed(&game.app_name))
                     && self.group.contains(&self.preferences, &game.app_name)
+                    && self.origin.accepts(game)
                     && matches(&game.title, &self.query)
             })
             .collect();
@@ -522,6 +552,9 @@ impl App {
             window.set_login_url(url.as_str().into());
         }
         self.connect_shop(&window);
+        self.connect_appearance(&window);
+        self.connect_couch(&window);
+        self.connect_friends(&window);
         macro_rules! on {
             ($event:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
                 let $app = Arc::clone(self);
@@ -539,10 +572,18 @@ impl App {
                 .spawn(async move { next.load_achievement_icons().await });
         });
         on!(on_repair, |app, id| app.repair(&id));
+        on!(on_choose_parts, |app, id| app.enqueue(&id, Job::Parts));
+        on!(on_install_components, |app, id| app.install_components(&id));
         on!(on_uninstall, |app, id| app.uninstall(&id));
         on!(on_check_saves, |app, id| app.check_saves(&id));
         on!(on_open_folder, |app, id| app.open_folder(&id));
         on!(on_choose_folder, |app| app.choose_folder());
+        on!(
+            on_get_new_version,
+            |app| if let Err(error) = epic_rs::sys::open(update::PAGE.as_ref()) {
+                app.toast(&error.to_string(), true);
+            }
+        );
         on!(on_pick_owner, |app, id, index| app.pick(
             &id,
             Some(index),
@@ -567,6 +608,25 @@ impl App {
                 let groups = Group::list(&state.preferences);
                 let index = usize::try_from(index).unwrap_or(0);
                 state.group = groups.into_iter().nth(index).unwrap_or_default();
+            }
+            app.render();
+        });
+        on!(on_pick_platform, |app, index| {
+            {
+                let state = &mut *app.state();
+                let index = usize::try_from(index - 1).ok();
+                state.origin.platform = index.and_then(|i| Platform::ALL.get(i)).copied();
+                state.origin.fit(&state.accounts);
+            }
+            app.render();
+        });
+        on!(on_pick_account, |app, index| {
+            {
+                let state = &mut *app.state();
+                let accounts = state.origin.accounts(&state.accounts);
+                let index = usize::try_from(index - 1).ok();
+                let account = index.and_then(|i| accounts.get(i));
+                state.origin.account = account.map(|(id, _)| id.clone());
             }
             app.render();
         });
@@ -631,12 +691,13 @@ impl App {
         });
         on!(on_detect, |app| app.detect());
         on!(on_login, |app| app.login());
+        on!(on_login_gog, |app| app.login_gog());
+        on!(on_open_itch_keys, |app| app.open_itch_keys());
+        on!(on_login_itch, |app, key| app.login_itch(&key));
         on!(on_sign_out, |app, id| app.sign_out(&id));
         on!(on_refresh, |app| app.refresh());
         on!(on_answer, |app, index| {
-            if let Some((_, sender)) = app.state().questions.pop_front() {
-                let _ = sender.send(usize::try_from(index).unwrap_or(0));
-            }
+            app.state().answer(usize::try_from(index).unwrap_or(0));
             app.render();
         });
         on!(on_dismiss, |app| {
@@ -718,6 +779,8 @@ impl App {
             .accounts
             .ids()?
             .into_iter()
+            .chain(self.accounts.gog().ids()?)
+            .chain(self.accounts.itch().ids()?)
             .map(|id| {
                 let name = account_name(&self.accounts, &id);
                 (id, name)
@@ -725,6 +788,7 @@ impl App {
             .collect();
         let default = self.accounts.default_id()?;
         let mut state = self.state();
+        state.origin.fit(&accounts);
         state.accounts = accounts;
         state.default_account = default;
         Ok(())
@@ -787,8 +851,12 @@ impl App {
     async fn refresh_library(self: &Arc<Self>) -> Result<()> {
         actions::sync_launcher(&self.task(""), &self.accounts).await;
         self.load_accounts()?;
+        self.start_friends();
         self.render();
-        let result = library::sync_all(&self.accounts).await?;
+        let result = {
+            let known = self.state().games.clone();
+            library::sync_all(&self.accounts, &known).await?
+        };
         let failed: Vec<String> = result.failures.iter().map(|(id, _)| id.clone()).collect();
         if let Some((id, message)) = result.failures.first() {
             let name = account_name(&self.accounts, id);
@@ -811,7 +879,23 @@ impl App {
         Ok(())
     }
 
+    /// Procura uma versão nova do epic-rs e avisa uma vez por versão.
+    async fn check_own_version(self: &Arc<Self>) {
+        let Ok(http) = http_client() else { return };
+        // Sem resposta, tudo segue como está; não vale incomodar.
+        let found = update::newer(&http, update::BASE_URL, env!("CARGO_PKG_VERSION")).await;
+        let Ok(Some(version)) = found else { return };
+        let known = self.state().new_version.replace(version.clone());
+        if known.as_ref() != Some(&version) {
+            self.toast(
+                &tr!("O epic-rs {version} já saiu. Baixe em Ajustes."),
+                false,
+            );
+        }
+    }
+
     async fn check_updates(self: &Arc<Self>) {
+        self.check_own_version().await;
         let installed: Vec<_> = {
             let state = self.state();
             let games = state.registry.games.iter();
@@ -871,19 +955,21 @@ impl App {
         }
     }
 
-    /// Busca os banners que a tela precisa agora e esquece os outros.
-    /// Conta que o jogo vai usar e a loja a que ele pertence.
-    fn achievement_source(&self, id: &str) -> Option<(String, String)> {
+    /// Conta que o jogo vai usar, se a loja dele tiver conquistas.
+    fn achievement_source(&self, id: &str) -> Option<(String, GameEntry)> {
+        if is_itch(id) {
+            return None;
+        }
         let state = self.state();
         let game = state.game(id)?;
         let owners = state.owners(id);
         let (account, _) = owners.get(state.choice(id).0)?;
-        Some((account.clone(), game.namespace.clone()))
+        Some((account.clone(), game.clone()))
     }
 
     /// Consulta as conquistas do jogo aberto na tela.
     fn load_achievements(self: &Arc<Self>, id: &str) {
-        let Some((account, sandbox)) = self.achievement_source(id) else {
+        let Some((account, game)) = self.achievement_source(id) else {
             return;
         };
         {
@@ -898,11 +984,7 @@ impl App {
         let app = Arc::clone(self);
         let id = id.to_owned();
         self.runtime.spawn(async move {
-            let list = async {
-                let token = app.accounts.access_token(&account).await?.access_token;
-                let base = &achievements_base();
-                achievements::fetch(&http_client()?, base, &token, &account, &sandbox).await
-            };
+            let list = games::fetch_achievements(&app.accounts, &game, &account);
             // São um extra: sem elas, a página do jogo só não mostra a seção.
             let Ok(list) = list.await else { return };
             {
@@ -941,22 +1023,24 @@ impl App {
 
     /// Avisa das conquistas que saírem enquanto o jogo estiver aberto.
     fn watch_achievements(self: &Arc<Self>, id: &str) {
-        let Some((account, sandbox)) = self.achievement_source(id) else {
+        let Some((account, game)) = self.achievement_source(id) else {
             return;
         };
         let app = Arc::clone(self);
         let id = id.to_owned();
         self.runtime.spawn(async move {
             let Ok(http) = http_client() else { return };
-            let base = &achievements_base();
-            let list = async || {
-                let token = app.accounts.access_token(&account).await?.access_token;
-                achievements::fetch(&http, base, &token, &account, &sandbox).await
-            };
+            let base = &games::achievements_base();
+            let list = async || games::fetch_achievements(&app.accounts, &game, &account).await;
             // Só o progresso, que é pequeno; a lista pode ter mais de mil itens.
             let records = async || {
+                if !is_epic(&game.app_name) {
+                    // A GOG só dá a lista inteira.
+                    let list = list().await?.into_iter();
+                    return anyhow::Ok(list.map(|item| (item.name, item.record)).collect());
+                }
                 let token = app.accounts.access_token(&account).await?.access_token;
-                achievements::fetch_records(&http, base, &token, &account, &sandbox).await
+                achievements::fetch_records(&http, base, &token, &account, &game.namespace).await
             };
             if list().await.is_ok_and(|list| list.is_empty()) {
                 return;
@@ -1022,6 +1106,7 @@ impl App {
             let wanted: HashMap<String, String> = [
                 state.hero(),
                 state.selected.as_ref().and_then(|id| state.game(id)),
+                state.highlighted(),
             ]
             .into_iter()
             .flatten()
@@ -1105,20 +1190,21 @@ impl App {
         self.load_banners();
         self.load_achievements(id);
         self.render();
-        let Some(game) = game else { return };
+        if let Some(game) = game {
+            self.load_size(game);
+        }
+    }
+
+    fn load_size(self: &Arc<Self>, game: GameEntry) {
         let app = Arc::clone(self);
         self.runtime.spawn(async move {
             let sizes = async {
                 if app.state().sizes.contains_key(&game.app_name) {
                     return;
                 }
-                match games::fetch_release(&app.accounts, &game).await {
-                    Ok(release) => {
-                        let sizes = (
-                            release.manifest.download_size(),
-                            release.manifest.install_size(),
-                        );
-                        app.state().sizes.insert(game.app_name.clone(), sizes);
+                match games::summary(&app.accounts, &game).await {
+                    Ok(summary) => {
+                        app.state().sizes.insert(game.app_name.clone(), summary);
                     }
                     Err(error) => {
                         let text = format!("{error:#}");
@@ -1204,6 +1290,35 @@ impl App {
                 app.toast(&format!("{error:#}"), true);
             }
             app.load_registry();
+            app.render();
+        });
+    }
+
+    fn install_components(self: &Arc<Self>, id: &str) {
+        {
+            let mut state = self.state();
+            if state.queue.get(id).is_some() || !state.playing.insert(id.to_owned()) {
+                return;
+            }
+        }
+        self.render();
+        let (app, id) = (Arc::clone(self), id.to_owned());
+        self.runtime.spawn(async move {
+            let job = {
+                let (ui, id) = (app.task(&id), id.clone());
+                tokio::spawn(async move { play::components(&ui, &id).await })
+            };
+            let result = job.await.unwrap_or_else(|error| Err(anyhow!(error)));
+            {
+                let mut state = app.state();
+                state.playing.remove(&id);
+                state.progress.remove(&id);
+            }
+            match result {
+                Ok(()) => app.toast(translate("Componentes instalados."), false),
+                Err(error) => app.toast(&format!("{error:#}"), true),
+            }
+            app.apply_rules();
             app.render();
         });
     }
@@ -1617,6 +1732,7 @@ impl App {
                         Job::Install => translate("instalado e pronto para jogar"),
                         Job::Update => translate("atualizado"),
                         Job::Repair => translate("verificado"),
+                        Job::Parts => translate("com as partes escolhidas"),
                     };
                     app.toast(&format!("{} {done}.", entry.title), false);
                     app.notify(&entry.title, &tr!("Jogo {done}."), None);
@@ -1630,6 +1746,14 @@ impl App {
             app.load_registry();
             app.pump();
             app.render();
+            let open = {
+                let state = app.state();
+                let selected = state.selected.as_deref() == Some(entry.app.as_str());
+                state.game(&entry.app).filter(|_| selected).cloned()
+            };
+            if let Some(game) = open {
+                app.load_size(game);
+            }
         });
     }
 
@@ -1640,6 +1764,7 @@ impl App {
             Job::Install => games::install(&ui, accounts, id, None, 12).await,
             Job::Update => games::update(&ui, accounts, Some(id), false).await,
             Job::Repair => games::repair(&ui, accounts, id).await,
+            Job::Parts => games::change_parts(&ui, accounts, id).await,
         };
         // A atualização de vários jogos resume os erros; o motivo está no aviso.
         match (result, ui.last_warning()) {
@@ -1730,6 +1855,69 @@ impl App {
         }
     }
 
+    fn login_gog(self: &Arc<Self>) {
+        let gog = self.accounts.gog();
+        let url = match gog.login_url() {
+            Ok(url) => url,
+            Err(error) => return self.toast(&format!("{error:#}"), true),
+        };
+        if std::mem::replace(&mut self.state().adding, true) {
+            return;
+        }
+        self.render();
+        let app = Arc::clone(self);
+        self.runtime.spawn(async move {
+            let added = async {
+                let Some(address) = web_window("login-gog", url.as_str()).await? else {
+                    return anyhow::Ok(None);
+                };
+                let code = code_from(address.trim())
+                    .context(tr!("a GOG respondeu num formato inesperado"))?;
+                Ok(Some(gog.add(&code).await?))
+            }
+            .await;
+            app.state().adding = false;
+            match added {
+                Ok(Some((id, _))) => {
+                    let name = account_name(&app.accounts, &id);
+                    app.toast(&tr!("Conta {} conectada.", name), false);
+                    app.refresh();
+                }
+                Ok(None) => {}
+                Err(error) => app.toast(&format!("{error:#}"), true),
+            }
+            app.render();
+        });
+    }
+
+    /// A itch.io dá uma chave que a pessoa cria no site e cola aqui.
+    fn open_itch_keys(self: &Arc<Self>) {
+        if let Err(error) = epic_rs::sys::open(Path::new(itch::KEYS_URL)) {
+            self.toast(&format!("{error:#}"), true);
+        }
+    }
+
+    fn login_itch(self: &Arc<Self>, key: &str) {
+        if std::mem::replace(&mut self.state().adding, true) {
+            return;
+        }
+        self.render();
+        let (app, key) = (Arc::clone(self), key.to_owned());
+        self.runtime.spawn(async move {
+            let added = app.accounts.itch().add(&key).await;
+            app.state().adding = false;
+            match added {
+                Ok(id) => {
+                    let name = account_name(&app.accounts, &id);
+                    app.toast(&tr!("Conta {} conectada.", name), false);
+                    app.refresh();
+                }
+                Err(error) => app.toast(&format!("{error:#}"), true),
+            }
+            app.render();
+        });
+    }
+
     fn add_account(self: &Arc<Self>, code: &str) {
         let code = parse_code(code);
         self.connect_account(async { code.map(Some) });
@@ -1791,7 +1979,14 @@ impl App {
             if !matches!(answer.await, Ok(0)) {
                 return;
             }
-            match app.accounts.remove(&id).await {
+            let removed = if is_gog(&id) {
+                app.accounts.gog().remove(&id).await.map(|()| Removal::Done)
+            } else if is_itch(&id) {
+                app.accounts.itch().remove(&id).map(|()| Removal::Done)
+            } else {
+                app.accounts.remove(&id).await
+            };
+            match removed {
                 Ok(Removal::Done) => app.toast(&tr!("Você saiu da conta {name}."), false),
                 Ok(Removal::LocalOnly) => app.toast(
                     translate("Conta removida deste PC, mas a Epic não confirmou o fim da sessão."),
@@ -1808,8 +2003,10 @@ impl App {
         let id = id.to_owned();
         self.runtime.spawn(async move {
             let result = app.accounts.set_default(&id).await;
-            if let Err(error) = result.and_then(|()| app.load_accounts()) {
-                app.toast(&format!("{error:#}"), true);
+            match result.and_then(|()| app.load_accounts()) {
+                // A lista de amigos acompanha a conta padrão.
+                Ok(()) => app.start_friends(),
+                Err(error) => app.toast(&format!("{error:#}"), true),
             }
             app.render();
         });
@@ -1817,7 +2014,13 @@ impl App {
 
     async fn ask(self: &Arc<Self>, question: Question) -> Result<usize> {
         let (sender, receiver) = oneshot::channel();
-        self.state().questions.push_back((question, sender));
+        {
+            let mut state = self.state();
+            if state.questions.is_empty() {
+                state.couch.choice = question.suggested;
+            }
+            state.questions.push_back((question, sender));
+        }
         // A pergunta precisa ser vista mesmo com a janela fechada ou minimizada.
         if !self.window_visible() {
             self.bring_back();
@@ -1848,6 +2051,7 @@ impl App {
     }
 
     fn paint(self: &Arc<Self>, window: &Window) {
+        self.note_page(window);
         let state = self.state();
         let size = window.window().size();
         let art = if size.width >= LARGE_WINDOW {
@@ -1860,7 +2064,11 @@ impl App {
             self.set_art(art);
             return self.render();
         }
-        let all = state.games.iter().filter(|game| !game.hidden);
+        paint_origin(&state, window);
+        let all = state
+            .games
+            .iter()
+            .filter(|game| !game.hidden && state.origin.accepts(game));
         let installed = all
             .clone()
             .filter(|game| state.is_installed(&game.app_name))
@@ -1937,15 +2145,21 @@ impl App {
             games: {
                 let games = state.games.iter();
                 let count = games.filter(|g| !g.hidden && g.owners.contains(id)).count();
-                tr!("{count} jogos").into()
+                match count {
+                    1 => translate("1 jogo").into(),
+                    _ => tr!("{count} jogos").into(),
+                }
             },
             is_default: Some(id) == state.default_account.as_ref(),
+            is_epic: is_epic(id),
         });
         sync(window.get_accounts(), accounts.collect(), |model| {
             window.set_accounts(model);
         });
         window.set_signed_out(state.accounts.is_empty());
         shop::paint(&state, window);
+        friends::paint(&state, window);
+        appearance::paint(&state, window);
         window.set_account_summary(
             match state.accounts.as_slice() {
                 [] => translate("Entrar").to_owned(),
@@ -1965,6 +2179,7 @@ impl App {
         let index = SORTS.iter().position(|sort| *sort == preferences.sort);
         window.set_sort_index(i32::try_from(index.unwrap_or(0)).unwrap_or(0));
         window.set_auto_update(preferences.auto_update);
+        window.set_new_version(state.new_version.as_deref().unwrap_or_default().into());
         let names = std::iter::once(translate("O do sistema"))
             .chain(Language::ALL.map(Language::name))
             .map(Into::into)
@@ -2022,6 +2237,8 @@ impl App {
         } else {
             window.set_question(SharedString::default());
         }
+        // Por último: as listas dele vêm do que a janela já mostra.
+        couch::paint(&state, window);
         forget_unused_images();
     }
 }
@@ -2083,6 +2300,35 @@ fn hero(state: &State) -> Option<Hero> {
         has_banner: banner.is_some(),
         banner: banner.unwrap_or_default(),
     })
+}
+
+/// As escolhas de loja e de conta da biblioteca.
+fn paint_origin(state: &State, window: &Window) {
+    let origin = &state.origin;
+    let names = std::iter::once(translate("Todas as plataformas"))
+        .chain(Platform::ALL.map(Platform::name))
+        .map(Into::into)
+        .collect();
+    sync(window.get_platforms(), names, |model| {
+        window.set_platforms(model);
+    });
+    let index = Platform::ALL
+        .iter()
+        .position(|platform| Some(*platform) == origin.platform);
+    window.set_platform_index(index.map_or(0, |index| index as i32 + 1));
+    let accounts = origin.accounts(&state.accounts);
+    let names = std::iter::once(translate("Todas as contas"))
+        .chain(accounts.iter().map(|(_, name)| name.as_str()))
+        .map(Into::into)
+        .collect();
+    sync(window.get_account_names(), names, |model| {
+        window.set_account_names(model);
+    });
+    let index = accounts
+        .iter()
+        .position(|(id, _)| Some(id) == origin.account.as_ref());
+    window.set_account_index(index.map_or(0, |index| index as i32 + 1));
+    window.set_platform_empty(accounts.is_empty());
 }
 
 fn store_item(state: &State, game: &FreeGame, now: DateTime<Utc>) -> StoreItem {
@@ -2219,14 +2465,6 @@ fn addon(state: &State, game: &GameEntry) -> AddonItem {
 }
 
 /// Nos testes da janela, `EPIC_RS_STORE` aponta para uma loja de mentira.
-fn achievements_base() -> String {
-    #[cfg(debug_assertions)]
-    if let Ok(base) = std::env::var("EPIC_RS_STORE") {
-        return base;
-    }
-    achievements::BASE_URL.to_owned()
-}
-
 fn load_time(cache_dir: &Path) -> EpicTime {
     fs::read(cache_dir.join(TIME_FILE))
         .ok()
@@ -2252,8 +2490,15 @@ fn detail(state: &State, id: &str) -> Detail {
             .unwrap_or_default(),
     };
     let size_text = match state.sizes.get(id) {
-        Some((_, disk)) if installed.is_some() => size(*disk),
-        Some((download, disk)) => tr!("baixa {}, ocupa {}", size(*download), size(*disk)),
+        Some(games::Summary {
+            installed: disk, ..
+        }) if installed.is_some() => disk.map(size).unwrap_or_default(),
+        Some(games::Summary {
+            download,
+            installed: Some(disk),
+            ..
+        }) => tr!("baixa {}, ocupa {}", size(*download), size(*disk)),
+        Some(games::Summary { download, .. }) => tr!("baixa {}", size(*download)),
         None => "…".into(),
     };
     let folder = state.registry.games.get(id).map_or_else(
@@ -2277,7 +2522,11 @@ fn detail(state: &State, id: &str) -> Detail {
         play_anyway: button == Button::Update,
         installed: installed.is_some(),
         official,
+        paused: button == Button::Resume,
         can_maintain: matches!(button, Button::Play | Button::Update),
+        has_components: installed.is_some()
+            && state.sizes.get(id).is_some_and(|it| it.has_components),
+        has_parts: installed.is_some() && state.sizes.get(id).is_some_and(|it| it.has_parts),
         can_move: !state.registry.games.contains_key(id) && download.is_none(),
         status: status.into(),
         version: installed

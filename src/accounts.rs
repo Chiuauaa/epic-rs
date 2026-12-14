@@ -92,6 +92,16 @@ impl Accounts {
         self.client.login_url()
     }
 
+    /// As contas da itch.io, que ficam na mesma pasta de configuração.
+    pub fn itch(&self) -> crate::itch::accounts::Accounts {
+        crate::itch::accounts::Accounts::new(&self.dir)
+    }
+
+    /// As contas da GOG, que ficam na mesma pasta de configuração.
+    pub fn gog(&self) -> crate::gog::accounts::Accounts {
+        crate::gog::accounts::Accounts::new(&self.dir)
+    }
+
     /// `config_dir` é a pasta do epic-rs, não a de contas.
     pub fn new(client: AccountClient, config_dir: impl Into<PathBuf>) -> Self {
         Self {

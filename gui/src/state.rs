@@ -7,7 +7,8 @@ use std::{
 
 use epic_rs::i18n::{tr, translate};
 use epic_rs::{
-    download::install::Progress, library::GameEntry, preferences::Preferences, ui::size,
+    download::install::Progress, gog::is_gog, itch::is_itch, library::GameEntry,
+    preferences::Preferences, ui::size,
 };
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
@@ -100,6 +101,72 @@ impl Group {
                 .collections
                 .get(name)
                 .is_some_and(|games| games.contains(app)),
+        }
+    }
+}
+
+/// Loja de onde veio uma conta ou um jogo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Platform {
+    Epic,
+    Gog,
+    Itch,
+}
+
+impl Platform {
+    pub const ALL: [Self; 3] = [Self::Epic, Self::Gog, Self::Itch];
+
+    pub fn of(id: &str) -> Self {
+        if is_gog(id) {
+            Self::Gog
+        } else if is_itch(id) {
+            Self::Itch
+        } else {
+            Self::Epic
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Epic => "Epic Games",
+            Self::Gog => "GOG",
+            Self::Itch => "itch.io",
+        }
+    }
+}
+
+/// De que loja e de que conta são os jogos mostrados; vazio é de todas.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Origin {
+    pub platform: Option<Platform>,
+    pub account: Option<String>,
+}
+
+impl Origin {
+    pub fn accepts(&self, game: &GameEntry) -> bool {
+        self.platform
+            .is_none_or(|platform| Platform::of(&game.app_name) == platform)
+            && self
+                .account
+                .as_ref()
+                .is_none_or(|account| game.owners.contains(account))
+    }
+
+    /// As contas da loja escolhida.
+    pub fn accounts<'a>(&self, all: &'a [(String, String)]) -> Vec<&'a (String, String)> {
+        all.iter()
+            .filter(|(id, _)| self.platform.is_none_or(|it| Platform::of(id) == it))
+            .collect()
+    }
+
+    /// Esquece a conta que saiu ou que é de outra loja.
+    pub fn fit(&mut self, all: &[(String, String)]) {
+        let known = self.accounts(all);
+        if !known
+            .iter()
+            .any(|(id, _)| Some(id) == self.account.as_ref())
+        {
+            self.account = None;
         }
     }
 }
@@ -251,6 +318,41 @@ mod tests {
         assert_eq!(shows("a"), [true, true, false].to_vec());
         let shows: Vec<bool> = shows("b");
         assert_eq!(shows, [true, false, true]);
+    }
+
+    #[test]
+    fn origin_separates_stores_and_accounts() {
+        let game = |app: &str, owners: &[&str]| GameEntry {
+            app_name: app.into(),
+            owners: owners.iter().map(|owner| (*owner).to_owned()).collect(),
+            ..GameEntry::default()
+        };
+        let games = [
+            game("a", &["1", "2"]),
+            game("b", &["2"]),
+            game("gog-7", &["gog-1"]),
+            game("itch-9", &["itch-1"]),
+        ];
+        let accounts = ["1", "2", "gog-1"].map(|id| (id.to_owned(), id.to_owned()));
+        let shown = |origin: &Origin| {
+            let games = games.iter().filter(|game| origin.accepts(game));
+            games.map(|game| game.app_name.as_str()).collect::<Vec<_>>()
+        };
+        let mut origin = Origin::default();
+        assert_eq!(shown(&origin), ["a", "b", "gog-7", "itch-9"]);
+        origin.platform = Some(Platform::Epic);
+        assert_eq!(shown(&origin), ["a", "b"]);
+        assert_eq!(origin.accounts(&accounts).len(), 2);
+        origin.account = Some("1".into());
+        origin.fit(&accounts);
+        assert_eq!(shown(&origin), ["a"]);
+        // A conta não é da loja nova, então deixa de valer.
+        origin.platform = Some(Platform::Gog);
+        origin.fit(&accounts);
+        assert_eq!(shown(&origin), ["gog-7"]);
+        origin.account = Some("gog-1".into());
+        origin.fit(&accounts[..2]);
+        assert_eq!(origin.account, None);
     }
 
     #[test]

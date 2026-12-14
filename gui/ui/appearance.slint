@@ -1,0 +1,42 @@
+import { Theme, Label, FlatButton, ButtonKind, Field, Picker } from "theme.slint";
+
+export global Appearance {
+    in property <[string]> themes;
+    in property <int> theme-index;
+    in property <string> accent;
+    in property <string> base;
+    in property <string> panel;
+    in property <string> text;
+    in property <int> corners-index;
+    in property <int> covers-index;
+    in property <int> strength-index;
+    in property <bool> has-backdrop;
+    in property <image> backdrop;
+    in property <float> strength;
+    callback pick-theme(int);
+    callback set-color(int, string);
+    callback set-corners(int);
+    callback set-covers(int);
+    callback set-strength(int);
+    callback choose-backdrop;
+    callback clear-backdrop;
+    callback import-theme;
+    callback export-theme;
+}
+
+// Uma cor: a amostra e o código, que se escreve e confirma com Enter.
+export component ColorField inherits HorizontalLayout {
+    in property <string> value;
+    in property <color> sample;
+    callback chosen(string);
+    spacing: 8px;
+    Rectangle { width: 36px; height: 36px; border-radius: Theme.small; background: root.sample; border-width: 1px; border-color: Theme.line; }
+    field := Field {
+        width: 110px;
+        placeholder: "#rrggbb";
+        text: root.value;
+        accepted(text) => { root.chosen(text); }
+    }
+    // Escrever no campo desfaz a ligação com `value`; isto a refaz.
+    changed value => { field.text = root.value; }
+}

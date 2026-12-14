@@ -3,10 +3,13 @@
 //! Existe em dois formatos, binário e JSON; os dois viram a mesma estrutura.
 
 mod binary;
+pub mod gog;
+mod hash;
 mod json;
+pub mod package;
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     fmt,
 };
 
@@ -15,6 +18,8 @@ use sha1::{Digest, Sha1};
 
 use crate::i18n::tr;
 use crate::sys;
+
+pub use hash::FileHash;
 
 pub type Sha1Hash = [u8; 20];
 
@@ -27,8 +32,19 @@ impl fmt::Display for Guid {
     }
 }
 
+/// De qual loja vêm os pedaços; muda o endereço e a embalagem deles.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Store {
+    #[default]
+    Epic,
+    Gog,
+    /// Os arquivos já estão no disco, tirados de um pacote.
+    Package,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Manifest {
+    pub store: Store,
     /// Versão do formato; também define a pasta dos chunks no servidor.
     pub version: u32,
     pub app_name: String,
@@ -38,6 +54,11 @@ pub struct Manifest {
     pub prereq_name: String,
     pub prereq_path: String,
     pub prereq_args: String,
+    /// Componentes do Windows que a GOG guarda à parte.
+    pub dependencies: Vec<String>,
+    /// Complementos da GOG que vieram juntos. O `group` de um chunk de lá é a posição
+    /// aqui, a partir de 1; zero é o próprio jogo.
+    pub addons: Vec<String>,
     pub chunks: Vec<Chunk>,
     pub files: Vec<FileEntry>,
 }
@@ -46,8 +67,8 @@ pub struct Manifest {
 pub struct Chunk {
     pub guid: Guid,
     pub rolling_hash: u64,
-    /// SHA-1 do conteúdo já descomprimido. Formatos antigos podem não trazer.
-    pub sha1: Option<Sha1Hash>,
+    /// Do conteúdo já descomprimido. Formatos antigos podem não trazer.
+    pub hash: Option<FileHash>,
     pub group: u8,
     /// Tamanho descomprimido.
     pub window_size: u32,
@@ -60,7 +81,7 @@ pub struct FileEntry {
     /// Caminho relativo à pasta do jogo, sempre com `/`.
     pub path: String,
     pub symlink_target: String,
-    pub sha1: Sha1Hash,
+    pub hash: FileHash,
     pub executable: bool,
     /// Vazio quando o arquivo é obrigatório.
     pub install_tags: Vec<String>,
@@ -85,6 +106,10 @@ impl Manifest {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         let mut manifest = if bytes.starts_with(&binary::MAGIC) {
             binary::parse(bytes)
+        } else if bytes.starts_with(gog::MAGIC) {
+            gog::parse(bytes)
+        } else if bytes.starts_with(package::MAGIC) {
+            package::parse(bytes)
         } else if bytes.trim_ascii_start().starts_with(b"{") {
             json::parse(bytes)
         } else {
@@ -98,6 +123,24 @@ impl Manifest {
             .validate()
             .context(tr!("o manifest é inconsistente"))?;
         Ok(manifest)
+    }
+
+    /// O jogo traz ou pede instaladores de componentes, como o Visual C++.
+    pub fn has_components(&self) -> bool {
+        !self.prereq_path.is_empty() || !self.dependencies.is_empty()
+    }
+
+    /// Deixa só o obrigatório e o que tem alguma destas etiquetas.
+    pub fn keep(&mut self, tags: &BTreeSet<String>) {
+        self.files.retain(|file| {
+            file.install_tags.is_empty() || file.install_tags.iter().any(|tag| tags.contains(tag))
+        });
+        let used: HashSet<Guid> = self
+            .files
+            .iter()
+            .flat_map(|file| file.parts.iter().map(|part| part.guid))
+            .collect();
+        self.chunks.retain(|chunk| used.contains(&chunk.guid));
     }
 
     /// Espaço ocupado pelo jogo instalado por completo.

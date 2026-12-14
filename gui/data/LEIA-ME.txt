@@ -10,6 +10,10 @@ Os arquivos precisam ficar juntos. Não há instalador.
   Microsoft.
 - Para entrar, configure um cliente OAuth da Epic no arquivo
   %APPDATA%\epic-rs\oauth.json. Consulte a seção de login do README.
+- A GOG usa do mesmo jeito um gog-oauth.json. A itch.io só pede uma chave, que se
+  cola na aba Contas.
+- Alguns jogos e componentes pedem permissão de administrador; nesse caso, abra o
+  epic-rs como administrador.
 - Na bandeja: clique para abrir, botão direito para sair.
 - epic-rs.exe é a versão de linha de comando: epic-rs.exe --help
 
@@ -24,4 +28,4 @@ Para remover: desligue "Iniciar com o computador" em Ajustes, apague esta pasta 
 %LOCALAPPDATA%\epic-rs e %APPDATA%\epic-rs. Atenção: em %LOCALAPPDATA%\epic-rs
 ficam também os saves guardados das outras contas.
 
-Não é afiliado à Epic Games. Use por sua conta e risco.
+Não é afiliado à Epic Games, à GOG nem à itch.io. Use por sua conta e risco.

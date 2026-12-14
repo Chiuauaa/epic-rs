@@ -83,7 +83,8 @@ async fn main() -> Result<()> {
         }
         Command::Detect { folder } => {
             let places = folder.map_or(detect::Places::Everywhere, detect::Places::Folder);
-            let result = library::sync_all(&accounts).await?;
+            let result =
+                library::sync_all(&accounts, &library::load_cached(&config::cache_dir()?)).await?;
             library::save_cached(&config::cache_dir()?, &result.games)?;
             let found = detect::run(&ui, &result.games, places).await?;
             if found.is_empty() {
@@ -99,6 +100,8 @@ async fn main() -> Result<()> {
         Command::Update { game, check } => {
             games::update(&ui, &accounts, game.as_deref(), check).await
         }
+        Command::Parts { game } => games::change_parts(&ui, &accounts, &game).await,
+        Command::Components { game } => play::components(&ui, &game).await,
         Command::Achievements { game, account } => {
             games::achievements(&ui, &accounts, &game, account).await
         }
@@ -245,7 +248,7 @@ async fn list_games(accounts: &Accounts) -> Result<()> {
     }
 
     println!("{}", tr!("Buscando jogos...\n"));
-    let result = library::sync_all(accounts).await?;
+    let result = library::sync_all(accounts, &library::load_cached(&config::cache_dir()?)).await?;
 
     for (_, msg) in &result.failures {
         eprintln!("⚠ {msg}");

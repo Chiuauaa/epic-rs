@@ -9,6 +9,7 @@ use super::{
 use crate::ui::{OfferDetail, Photo, Requirement, Shop as Page, StoreItem};
 use chrono::{DateTime, Datelike, Local};
 use epic_rs::i18n::{self, tr, translate};
+use epic_rs::library::is_epic;
 use slint::{ComponentHandle, Global};
 
 const PHOTO: (u32, u32) = (1280, 720);
@@ -33,7 +34,7 @@ pub struct Shop {
     /// Quando cada coleção chegou.
     fetched: HashMap<Collection, Instant>,
     shown: usize,
-    filter: Filter,
+    pub(super) filter: Filter,
     found: Vec<Offer>,
     total: usize,
     loading: bool,
@@ -41,7 +42,7 @@ pub struct Shop {
     /// Muda a cada pedido; a resposta de um pedido antigo é descartada.
     request: u64,
     /// O jogo aberto e os que levaram a ele.
-    trail: Vec<Offer>,
+    pub(super) trail: Vec<Offer>,
     details: Option<Details>,
     details_error: Option<String>,
     photos: HashMap<String, Pixels>,
@@ -67,7 +68,7 @@ impl Shop {
         &shelf[..shelf.len().min(self.shown)]
     }
 
-    fn has_more(&self) -> bool {
+    pub(super) fn has_more(&self) -> bool {
         if self.filter.is_empty() {
             let shelf = self.shelves.get(&self.collection());
             return shelf.is_some_and(|shelf| shelf.len() > self.shown);
@@ -75,7 +76,7 @@ impl Shop {
         self.found.len() < self.total
     }
 
-    fn others(&self) -> &[Offer] {
+    pub(super) fn others(&self) -> &[Offer] {
         self.details.as_ref().map_or(&[], |details| &details.others)
     }
 
@@ -158,7 +159,7 @@ impl App {
     }
 
     /// Busca o que faltar ao entrar na aba.
-    fn refresh_shop(self: &Arc<Self>) {
+    pub(super) fn refresh_shop(self: &Arc<Self>) {
         let missing = {
             let mut state = self.state();
             let shop = &mut state.shop;
@@ -187,7 +188,7 @@ impl App {
         self.load_offers(delay);
     }
 
-    fn more_offers(self: &Arc<Self>) {
+    pub(super) fn more_offers(self: &Arc<Self>) {
         {
             let mut state = self.state();
             if state.shop.loading {
@@ -263,7 +264,7 @@ impl App {
         });
     }
 
-    fn open_offer(self: &Arc<Self>, id: &str) {
+    pub(super) fn open_offer(self: &Arc<Self>, id: &str) {
         let offer = {
             let mut state = self.state();
             let shop = &mut state.shop;
@@ -277,7 +278,18 @@ impl App {
         self.show_offer(offer);
     }
 
-    fn close_offer(self: &Arc<Self>) {
+    pub(super) fn close_offer(self: &Arc<Self>) {
+        if self.previous_offer() {
+            return;
+        }
+        if let Some(window) = self.window.upgrade() {
+            window.set_page(4);
+        }
+        self.render();
+    }
+
+    /// Volta à oferta que levou a esta. Falso se não havia, e então nenhuma fica aberta.
+    pub(super) fn previous_offer(self: &Arc<Self>) -> bool {
         let previous = {
             let mut state = self.state();
             state.shop.trail.pop();
@@ -285,17 +297,17 @@ impl App {
         };
         if let Some(offer) = previous {
             self.show_offer(offer);
-            return;
+            return true;
         }
-        {
-            let mut state = self.state();
-            state.shop.details = None;
-            state.shop.photos.clear();
-        }
-        if let Some(window) = self.window.upgrade() {
-            window.set_page(4);
-        }
-        self.render();
+        self.drop_offers();
+        false
+    }
+
+    pub(super) fn drop_offers(&self) {
+        let mut state = self.state();
+        state.shop.trail.clear();
+        state.shop.details = None;
+        state.shop.photos.clear();
     }
 
     fn show_offer(self: &Arc<Self>, offer: Offer) {
@@ -377,6 +389,21 @@ impl App {
     }
 }
 
+/// Tudo o que a aba mostra, numa lista só: no Big Picture os grátis vêm antes.
+pub(super) fn cards(state: &State) -> Vec<StoreItem> {
+    let (shop, now) = (&state.shop, Utc::now());
+    let first = shop.tab == 0 && shop.filter.is_empty();
+    let free = |open: bool| {
+        let games = state.free.iter();
+        games.filter(move |game| first && game.end > now && game.is_open(now) == open)
+    };
+    free(true)
+        .chain(free(false))
+        .map(|game| store_item(state, game, now))
+        .chain(shop.offers().iter().map(|offer| card(state, offer, now)))
+        .collect()
+}
+
 /// Passa a loja para a janela.
 pub(super) fn paint(state: &State, window: &Window) {
     let page = window.global::<Page>();
@@ -395,7 +422,8 @@ pub(super) fn paint(state: &State, window: &Window) {
     });
     page.set_free_error(state.store_error.as_deref().unwrap_or_default().into());
     page.set_busy(state.store_open);
-    let names = state.accounts.iter().map(|(_, name)| name.into());
+    let epic = state.accounts.iter().filter(|(id, _)| is_epic(id));
+    let names = epic.map(|(_, name)| name.into());
     sync(page.get_accounts(), names.collect(), |model| {
         page.set_accounts(model)
     });

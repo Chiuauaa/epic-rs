@@ -8,7 +8,7 @@ use std::io::Read;
 use anyhow::{Context, Result, bail, ensure};
 use flate2::read::ZlibDecoder;
 
-use super::{Chunk, ChunkPart, FileEntry, Guid, Manifest, sha1};
+use super::{Chunk, ChunkPart, FileEntry, FileHash, Guid, Manifest, sha1};
 use crate::i18n::tr;
 
 pub const MAGIC: [u8; 4] = 0x44BE_C00C_u32.to_le_bytes();
@@ -79,7 +79,7 @@ fn read_chunks(reader: &mut Reader) -> Result<Vec<Chunk>> {
         chunks.push(Chunk {
             guid: reader.guid()?,
             rolling_hash: 0,
-            sha1: None,
+            hash: None,
             group: 0,
             window_size: 0,
             file_size: 0,
@@ -89,7 +89,7 @@ fn read_chunks(reader: &mut Reader) -> Result<Vec<Chunk>> {
         chunk.rolling_hash = reader.u64()?;
     }
     for chunk in &mut chunks {
-        chunk.sha1 = Some(reader.array()?);
+        chunk.hash = Some(FileHash::Sha1(reader.array()?));
     }
     for chunk in &mut chunks {
         chunk.group = reader.u8()?;
@@ -112,7 +112,7 @@ fn read_files(reader: &mut Reader) -> Result<Vec<FileEntry>> {
         files.push(FileEntry {
             path: reader.string()?,
             symlink_target: String::new(),
-            sha1: [0; 20],
+            hash: FileHash::Sha1([0; 20]),
             executable: false,
             install_tags: Vec::new(),
             parts: Vec::new(),
@@ -122,7 +122,7 @@ fn read_files(reader: &mut Reader) -> Result<Vec<FileEntry>> {
         file.symlink_target = reader.string()?;
     }
     for file in &mut files {
-        file.sha1 = reader.array()?;
+        file.hash = FileHash::Sha1(reader.array()?);
     }
     for file in &mut files {
         file.executable = reader.u8()? & EXECUTABLE != 0;

@@ -103,7 +103,7 @@ fn seal(guid: Guid, window: &mut Vec<u8>) -> Result<(Chunk, Vec<u8>)> {
     let chunk = Chunk {
         guid,
         rolling_hash,
-        sha1: Some(hash),
+        hash: Some(hash.into()),
         group: group(guid),
         window_size: u32::try_from(WINDOW)?,
         file_size: bytes.len() as u64,
@@ -154,7 +154,7 @@ fn chunk_list(chunks: &[(Chunk, Vec<u8>)]) -> Result<Vec<u8>> {
         out.extend(chunk.rolling_hash.to_le_bytes());
     }
     for (chunk, _) in chunks {
-        out.extend(chunk.sha1.context(tr!("chunk sem SHA-1"))?);
+        out.extend(chunk.hash.context(tr!("chunk sem SHA-1"))?.as_ref());
     }
     out.extend(chunks.iter().map(|(chunk, _)| chunk.group));
     for (chunk, _) in chunks {

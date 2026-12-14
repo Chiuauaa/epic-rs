@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use anyhow::{Context, Result};
@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::i18n::{self, Language, tr};
 use crate::storage;
+use crate::theme::Theme;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -28,12 +29,19 @@ pub struct Preferences {
     /// Fechar a janela deixa o programa na bandeja.
     pub close_to_tray: bool,
     pub notifications: bool,
+    /// Os amigos veem quando o epic-rs está aberto.
+    pub appear_online: bool,
     pub favorites: BTreeSet<String>,
     /// Nome da coleção → códigos dos jogos.
     pub collections: BTreeMap<String, BTreeSet<String>>,
     pub sort: Sort,
     /// Sem escolha, vale o idioma do sistema.
     pub language: Option<Language>,
+    pub theme: Theme,
+    /// O último que a pessoa montou ou importou, para voltar a ele.
+    pub own_theme: Option<Theme>,
+    /// Imagem atrás da janela; fica fora do tema, que pode ser compartilhado.
+    pub backdrop: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,10 +64,14 @@ impl Default for Preferences {
             parallel: 1,
             close_to_tray: true,
             notifications: true,
+            appear_online: false,
             favorites: BTreeSet::new(),
             collections: BTreeMap::new(),
             sort: Sort::default(),
             language: None,
+            theme: Theme::default(),
+            own_theme: None,
+            backdrop: None,
         }
     }
 }

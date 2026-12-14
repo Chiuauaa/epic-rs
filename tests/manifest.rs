@@ -171,8 +171,8 @@ fn reads_json() {
         (chunk.rolling_hash, chunk.group, chunk.file_size),
         (7, 42, 60)
     );
-    assert_eq!(chunk.sha1, Some([5; 20]));
-    assert_eq!(manifest.files[0].sha1, [6; 20]);
+    assert_eq!(chunk.hash, Some([5; 20].into()));
+    assert_eq!(manifest.files[0].hash, [6; 20].into());
     assert_eq!(manifest.files[0].parts[0].offset, 10);
     assert_eq!(manifest.install_size(), 256);
 }

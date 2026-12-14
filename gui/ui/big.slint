@@ -1,0 +1,647 @@
+import { Theme, Icons, Label, Bar } from "theme.slint";
+import { GameItem, Detail } from "types.slint";
+import { Shop, StoreItem, PriceTag } from "shop.slint";
+import { Friends, Bubbles } from "friends.slint";
+
+// Uma linha de lista ou um botão. `kind`: 0 simples, 1 liga e desliga, 2 escolha, 3 cor.
+export struct BigRow {
+    name: string,
+    about: string,
+    value: string,
+    kind: int,
+    on: bool,
+    enabled: bool,
+    sample: color,
+    image: image,
+    has-image: bool,
+    progress: float,
+    has-progress: bool,
+}
+
+export global BigPicture {
+    in property <bool> open;
+    // 0 início, 1 biblioteca, 2 busca, 3 jogo, 4 loja, 5 oferta, 6 downloads,
+    // 7 conquistas, 8 ajustes, 9 amigos, 10 conversa.
+    in property <int> screen;
+    in property <bool> on-menu;
+    in property <int> shelf-index;
+    in property <int> menu-index;
+    // Cada rolagem da conversa muda `chat-move`.
+    in-out property <int> chat-move;
+    in-out property <int> chat-step;
+    in-out property <bool> chat-at-top;
+    public function scroll-chat(step: int) {
+        self.chat-step = step;
+        self.chat-move += 1;
+    }
+    in property <int> cell;
+    in property <int> key;
+    in property <int> button;
+    in property <[BigRow]> buttons;
+    // A busca é a da loja.
+    in property <bool> in-store;
+    // Na loja: 0 abas, 1 filtros, 2 ofertas.
+    in property <int> store-shelf;
+    in property <int> filter;
+    in property <[BigRow]> filters;
+    in property <int> offer;
+    in property <[StoreItem]> offers;
+    in property <int> scroll;
+    in-out property <int> scroll-max;
+    in property <int> section;
+    in property <[string]> sections;
+    in property <bool> in-rows;
+    in property <int> row;
+    in property <[BigRow]> rows;
+    in property <string> prompt;
+    in property <[string]> options;
+    in property <int> choice;
+    in property <string> query;
+    /// Loja ou conta escolhida na biblioteca; vazio é tudo.
+    in property <string> origin;
+    in property <string> clock;
+    in property <string> account;
+    in property <[GameItem]> shelf;
+    in property <[string]> keys;
+    in property <image> backdrop;
+    in property <bool> has-backdrop;
+    in-out property <int> columns: 6;
+    in-out property <float> pointer-x: 200;
+    in-out property <float> pointer-y: 200;
+    in-out property <int> pointer-moves;
+    callback enter;
+    public function show-pointer() { self.pointer-moves += 1; }
+}
+
+// O ponteiro do controle nas telas normais. Some depois de parado.
+export component Pointer inherits Rectangle {
+    private property <bool> shown;
+    Rectangle {
+        visible: root.shown;
+        x: BigPicture.pointer-x * 1px - 10px;
+        y: BigPicture.pointer-y * 1px - 10px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Theme.accent.with-alpha(80%);
+        border-width: 2px;
+        border-color: Theme.text;
+    }
+    hide := Timer { interval: 4s; running: false; triggered => { root.shown = false; self.running = false; } }
+    property <int> moves: BigPicture.pointer-moves;
+    changed moves => { root.shown = true; hide.restart(); }
+}
+
+component Card inherits Rectangle {
+    in property <GameItem> game;
+    in property <bool> selected;
+    border-radius: Theme.large;
+    background: Theme.raised;
+    border-width: selected ? 4px : 0px;
+    border-color: Theme.accent;
+    drop-shadow-blur: selected ? 28px : 0px;
+    drop-shadow-color: #000000c0;
+    Rectangle {
+        x: root.selected ? 4px : 0px;
+        y: self.x;
+        width: root.width - self.x * 2;
+        height: root.height - self.x * 2;
+        border-radius: Theme.large;
+        clip: true;
+        if root.game.has-cover: Image { source: root.game.cover; width: 100%; height: 100%; image-fit: cover; opacity: root.game.installed || root.selected ? 1 : 0.55; }
+        if !root.game.has-cover: Text { text: root.game.title; width: parent.width - 20px; color: Theme.dim; font-size: 18px; wrap: word-wrap; horizontal-alignment: center; }
+        if root.game.downloading: Bar { x: 10px; y: parent.height - 14px; width: parent.width - 20px; value: root.game.progress; }
+    }
+}
+
+component BigButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    width: label.preferred-width + 56px;
+    height: 60px;
+    border-radius: Theme.large;
+    background: selected ? Theme.accent : Theme.raised;
+    animate background { duration: 100ms; }
+    label := Label { text: root.text; width: 100%; horizontal-alignment: center; font-size: 20px; font-weight: 600; color: root.selected ? Theme.on-accent : root.enabled ? Theme.text : Theme.faint; }
+}
+
+// Aba ou filtro: menor que um botão.
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> active;
+    width: label.preferred-width + 36px;
+    height: 44px;
+    border-radius: 22px;
+    background: selected ? Theme.accent : active ? Theme.hover : transparent;
+    border-width: active && !selected ? 2px : 0px;
+    border-color: Theme.accent;
+    label := Label { text: root.text; width: 100%; horizontal-alignment: center; font-size: 17px; font-weight: 600; color: root.selected ? Theme.on-accent : root.active ? Theme.text : Theme.dim; }
+}
+
+component Deal inherits Rectangle {
+    in property <StoreItem> item;
+    in property <bool> selected;
+    border-radius: Theme.large;
+    background: selected ? Theme.hover : Theme.panel;
+    border-width: selected ? 4px : 0px;
+    border-color: Theme.accent;
+    drop-shadow-blur: selected ? 28px : 0px;
+    drop-shadow-color: #000000c0;
+    Rectangle {
+        property <length> inset: root.selected ? 4px : 0px;
+        x: inset;
+        y: inset;
+        width: root.width - inset * 2;
+        height: root.width * 9 / 16 - inset;
+        border-radius: Theme.large;
+        background: Theme.raised;
+        clip: true;
+        if root.item.has-image: Image { width: 100%; height: 100%; source: root.item.image; image-fit: cover; }
+    }
+    Label { x: 16px; y: root.width * 9 / 16 + 12px; width: parent.width - 32px; text: root.item.title; font-size: 18px; font-weight: 600; }
+    if root.item.price == "" || root.item.owned: Label { x: 16px; y: root.width * 9 / 16 + 42px; width: parent.width - 32px; text: root.item.owned ? @tr("Já está na sua biblioteca") : root.item.line; font-size: 15px; color: root.item.owned ? Theme.good : Theme.accent; }
+    if root.item.price != "" && !root.item.owned: PriceTag { x: 16px; y: root.width * 9 / 16 + 40px; width: parent.width - 32px; height: 24px; size: 16px; price: root.item.price; before: root.item.before; discount: root.item.discount; }
+}
+
+// Ofertas em grade, com a selecionada sempre à vista.
+component Deals inherits Rectangle {
+    in property <length> edge;
+    in property <bool> focused;
+    property <length> gap: 20px;
+    property <length> room: root.width - edge * 2;
+    property <int> columns: max(2, floor((room + gap) / (clamp(root.width * 0.21, 240px, 460px) + gap)));
+    property <length> wide: (room - gap * (columns - 1)) / columns;
+    property <length> tall: wide * 9 / 16 + 80px;
+    property <int> line: floor(BigPicture.offer / columns);
+    property <length> slide: focused ? max(0px, (line + 1) * (tall + gap) + 8px - root.height) : 0px;
+    clip: true;
+    init => { BigPicture.columns = self.columns; }
+    changed columns => { BigPicture.columns = self.columns; }
+    for item[i] in BigPicture.offers: Deal {
+        visible: self.y + self.height > 0px && self.y < root.height;
+        x: root.edge + mod(i, root.columns) * (root.wide + root.gap);
+        y: 8px + floor(i / root.columns) * (root.tall + root.gap) - root.slide;
+        width: root.wide;
+        height: root.tall;
+        item: item;
+        selected: root.focused && i == BigPicture.offer;
+        animate y { duration: 140ms; easing: ease-out; }
+    }
+    if BigPicture.offers.length == 0: Text { x: root.edge; y: 20px; width: root.room; wrap: word-wrap; text: Shop.error != "" ? Shop.error : Shop.loading ? @tr("Buscando…") : Shop.title; font-size: 20px; color: Theme.dim; }
+}
+
+// Linhas de altura fixa, com a selecionada sempre à vista.
+component Rows inherits Rectangle {
+    property <length> tall: 84px;
+    property <length> gap: 10px;
+    property <length> slide: max(0px, (BigPicture.row + 1) * (tall + gap) - root.height);
+    clip: true;
+    for row[i] in BigPicture.rows: line := Rectangle {
+        property <bool> selected: BigPicture.in-rows && i == BigPicture.row;
+        visible: self.y + self.height > 0px && self.y < root.height;
+        x: 0;
+        y: i * (root.tall + root.gap) - root.slide;
+        width: root.width;
+        height: root.tall;
+        border-radius: Theme.large;
+        background: selected ? Theme.hover : Theme.panel.with-alpha(85%);
+        border-width: selected ? 3px : 0px;
+        border-color: Theme.accent;
+        animate y { duration: 120ms; easing: ease-out; }
+        HorizontalLayout {
+            padding-left: 22px;
+            padding-right: 22px;
+            spacing: 18px;
+            if row.has-image: VerticalLayout { alignment: center; Rectangle { width: 56px; height: 60px; border-radius: Theme.radius; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: row.image; image-fit: cover; opacity: row.enabled ? 1 : 0.45; } } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 5px;
+                Label { text: row.name; font-size: 20px; font-weight: 600; color: row.enabled ? Theme.text : Theme.dim; }
+                if row.about != "": Label { text: row.about; font-size: 15px; color: Theme.dim; }
+                if row.has-progress: Bar { value: row.progress; }
+            }
+            if row.kind == 2: Label { text: "‹"; font-size: 24px; color: line.selected ? Theme.accent : Theme.faint; vertical-alignment: center; }
+            if row.kind == 3: VerticalLayout { alignment: center; Rectangle { width: 44px; height: 44px; border-radius: Theme.radius; background: row.sample; border-width: 2px; border-color: Theme.line; } }
+            if row.value != "": Label { text: row.value; font-size: 18px; font-weight: 500; color: row.kind == 0 ? Theme.dim : Theme.text; vertical-alignment: center; horizontal-alignment: right; }
+            if row.kind == 2: Label { text: "›"; font-size: 24px; color: line.selected ? Theme.accent : Theme.faint; vertical-alignment: center; }
+            if row.kind == 1: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 60px;
+                    height: 32px;
+                    border-radius: 16px;
+                    background: row.on ? Theme.accent : Theme.raised;
+                    Rectangle { x: row.on ? 31px : 3px; width: 26px; height: 26px; border-radius: 13px; background: row.on ? Theme.on-accent : Theme.dim; animate x { duration: 120ms; } }
+                }
+            }
+        }
+    }
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    spacing: 12px;
+    Text { text: root.name; width: 120px; color: Theme.dim; font-size: 16px; }
+    Text { text: root.value; color: Theme.text; font-size: 16px; wrap: word-wrap; horizontal-stretch: 1; }
+}
+
+// A página de uma oferta. Cima e baixo rolam; os botões ficam parados no rodapé.
+component OfferScreen inherits Rectangle {
+    property <length> step: 110px;
+    property <length> photo: min(root.width * 0.56, 1100px);
+    property <length> over: max(0px, body.preferred-height - root.height);
+    property <int> steps: ceil(over / step);
+    clip: true;
+    init => { BigPicture.scroll-max = self.steps; }
+    changed steps => { BigPicture.scroll-max = self.steps; }
+    body := VerticalLayout {
+        x: 0;
+        y: -min(root.over, BigPicture.scroll * root.step);
+        width: root.width;
+        alignment: start;
+        spacing: 20px;
+        animate y { duration: 140ms; easing: ease-out; }
+        HorizontalLayout {
+            spacing: 32px;
+            VerticalLayout {
+                alignment: start;
+                width: root.photo;
+                spacing: 12px;
+                Rectangle {
+                    height: root.photo * 9 / 16;
+                    border-radius: Theme.large;
+                    background: Theme.raised;
+                    clip: true;
+                    if Shop.photos.length > 0 && Shop.photos[Shop.photo].has-image: Image { width: 100%; height: 100%; source: Shop.photos[Shop.photo].image; image-fit: cover; }
+                }
+                if Shop.photos.length > 1: Label { text: (Shop.photo + 1) + " / " + Shop.photos.length; color: Theme.dim; font-size: 15px; horizontal-alignment: center; }
+            }
+            VerticalLayout {
+                alignment: start;
+                horizontal-stretch: 1;
+                spacing: 14px;
+                Text { text: Shop.offer.title; color: Theme.text; font-size: clamp(root.width * 0.028, 26px, 48px); font-weight: 700; wrap: word-wrap; }
+                if Shop.offer.price != "": PriceTag { height: 34px; size: 22px; price: Shop.offer.price; before: Shop.offer.before; discount: Shop.offer.discount; }
+                if Shop.offer.until != "": Label { text: Shop.offer.until; color: Theme.accent; font-size: 16px; }
+                if Shop.offer.summary != "": Text { text: Shop.offer.summary; color: Theme.dim; font-size: 17px; wrap: word-wrap; }
+                if Shop.offer.rating != "": Fact { name: @tr("Nota"); value: Shop.offer.rating; }
+                if Shop.offer.release != "": Fact { name: @tr("Lançamento"); value: Shop.offer.release; }
+                if Shop.offer.maker != "": Fact { name: @tr("Feito por"); value: Shop.offer.maker; }
+                if Shop.offer.language != "": Fact { name: Shop.language; value: Shop.offer.language; }
+                if Shop.offer.loading: Label { text: @tr("Buscando os detalhes…"); color: Theme.dim; font-size: 16px; }
+                if Shop.offer.error != "": Text { text: Shop.offer.error; color: Theme.warn; font-size: 16px; wrap: word-wrap; }
+            }
+        }
+        if Shop.offer.description != "": Label { text: @tr("Sobre o jogo"); font-size: 24px; font-weight: 600; }
+        if Shop.offer.description != "": Text { text: Shop.offer.description; color: Theme.dim; font-size: 18px; wrap: word-wrap; }
+        if Shop.requirements.length > 0: Label { text: @tr("O que o PC precisa"); font-size: 24px; font-weight: 600; }
+        for item in Shop.requirements: HorizontalLayout {
+            spacing: 20px;
+            Text { text: item.name; width: 150px; color: Theme.dim; font-size: 16px; wrap: word-wrap; }
+            Text { text: item.minimum; width: (root.width - 190px) / 2; color: Theme.text; font-size: 16px; wrap: word-wrap; }
+            Text { text: item.recommended; width: (root.width - 190px) / 2; color: Theme.text; font-size: 16px; wrap: word-wrap; }
+        }
+        Rectangle { height: 8px; }
+    }
+}
+
+// Dez teclas por linha, com o texto em cima.
+component Keyboard inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    height: 320px;
+    Rectangle {
+        x: 0;
+        y: 0;
+        height: 54px;
+        border-radius: Theme.radius;
+        background: Theme.raised;
+        border-width: 2px;
+        border-color: Theme.accent;
+        clip: true;
+        // O fim do texto fica sempre à vista.
+        typed := Text {
+            x: min(18px, parent.width - 18px - self.preferred-width);
+            text: root.text == "" ? root.hint : root.text;
+            color: root.text == "" ? Theme.faint : Theme.text;
+            font-size: 22px;
+        }
+    }
+    for letter[i] in BigPicture.keys: Rectangle {
+        property <length> size: (root.width - 9 * 8px) / 10;
+        x: mod(i, 10) * (self.size + 8px);
+        y: 66px + floor(i / 10) * 62px;
+        width: self.size;
+        height: 54px;
+        border-radius: Theme.radius;
+        background: i == BigPicture.key ? Theme.accent : Theme.raised;
+        Label { text: letter; width: 100%; horizontal-alignment: center; font-size: 18px; font-weight: 600; color: i == BigPicture.key ? Theme.on-accent : Theme.text; }
+    }
+}
+
+// Pergunta ou lista por cima de tudo, no meio da tela.
+component Dialog inherits Rectangle {
+    property <length> tall: 58px;
+    property <length> gap: 8px;
+    property <length> list: BigPicture.options.length * (tall + gap);
+    property <length> view: min(list, root.height - 260px);
+    property <length> slide: max(0px, (BigPicture.choice + 1) * (tall + gap) - view);
+    background: #000000d0;
+    Rectangle {
+        width: min(720px, parent.width - 80px);
+        height: title.preferred-height + root.view + 84px;
+        border-radius: Theme.large * 2;
+        background: Theme.panel;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000;
+        title := Text { x: 32px; y: 30px; width: parent.width - 64px; text: BigPicture.prompt; color: Theme.text; font-size: 22px; font-weight: 600; wrap: word-wrap; }
+        Rectangle {
+            x: 32px;
+            y: 30px + title.preferred-height + 22px;
+            width: parent.width - 64px;
+            height: root.view;
+            clip: true;
+            for option[i] in BigPicture.options: Rectangle {
+                y: i * (root.tall + root.gap) - root.slide;
+                height: root.tall;
+                border-radius: Theme.large;
+                background: i == BigPicture.choice ? Theme.accent : Theme.raised;
+                animate y { duration: 100ms; }
+                Label { x: 20px; width: parent.width - 40px; text: option; font-size: 19px; font-weight: 600; color: i == BigPicture.choice ? Theme.on-accent : Theme.text; }
+            }
+        }
+    }
+}
+
+component Hint inherits HorizontalLayout {
+    in property <string> button;
+    in property <string> text;
+    spacing: 8px;
+    Rectangle { width: 28px; height: 28px; border-radius: 14px; background: Theme.hover; Label { text: root.button; width: 100%; horizontal-alignment: center; font-weight: 700; } }
+    Label { text: root.text; color: Theme.dim; font-size: 15px; }
+}
+
+export component BigScreen inherits Rectangle {
+    in property <[GameItem]> games;
+    in property <Detail> detail;
+    private property <length> edge: root.width * 0.045;
+    private property <length> top: 92px;
+    private property <length> bottom: 64px;
+    background: Theme.base;
+    clip: true;
+
+    // Nada do que está atrás recebe cliques.
+    TouchArea { }
+
+    if BigPicture.has-backdrop: Image {
+        width: 100%;
+        height: 100%;
+        source: BigPicture.backdrop;
+        image-fit: cover;
+        opacity: BigPicture.screen == 3 ? 0.75 : 0.4;
+        animate opacity { duration: 200ms; }
+    }
+    Rectangle { background: @linear-gradient(180deg, Theme.base.with-alpha(55%) 0%, Theme.base.with-alpha(20%) 35%, Theme.base 92%); }
+
+    // A oferta usa a tela inteira e já mostra o título.
+    if BigPicture.screen != 5: HorizontalLayout {
+        x: root.edge;
+        y: 28px;
+        width: root.width - root.edge * 2;
+        height: 40px;
+        spacing: 20px;
+        Label { text: BigPicture.screen == 1 ? (BigPicture.origin == "" ? @tr("Biblioteca") : @tr("Biblioteca") + "  ·  " + BigPicture.origin) : BigPicture.screen == 2 ? (BigPicture.in-store ? @tr("Buscar na loja") : @tr("Buscar jogo")) : BigPicture.screen == 4 ? @tr("Loja") : BigPicture.screen == 6 ? @tr("Downloads") : BigPicture.screen == 7 ? @tr("Conquistas") : BigPicture.screen == 8 ? @tr("Ajustes") : BigPicture.screen == 9 ? @tr("Amigos") : BigPicture.screen == 10 ? Friends.title : "epic-rs"; font-size: 24px; font-weight: 700; horizontal-stretch: 1; }
+        Label { text: BigPicture.account; font-size: 18px; color: Theme.dim; }
+        Label { text: BigPicture.clock; font-size: 22px; font-weight: 600; }
+    }
+
+    if BigPicture.screen == 0: home := Rectangle {
+        property <length> tall: clamp(root.height * 0.46, 220px, 620px);
+        property <length> wide: tall * 3 / 4;
+        property <length> gap: 20px;
+        property <length> room: root.width - root.edge * 2;
+        // A selecionada fica sempre inteira na tela.
+        property <length> slide: max(0px, (BigPicture.shelf-index + 1) * (wide + gap) - room);
+        Label { x: root.edge; y: root.top; text: BigPicture.shelf.length > 0 ? @tr("Continuar jogando") : @tr("Nenhum jogo instalado ainda. Escolha um na biblioteca."); font-size: 18px; color: Theme.dim; }
+        for game[i] in BigPicture.shelf: Card {
+            x: root.edge + i * (home.wide + home.gap) - home.slide;
+            y: root.top + 40px;
+            width: home.wide;
+            height: home.tall;
+            game: game;
+            selected: !BigPicture.on-menu && i == BigPicture.shelf-index;
+            animate x { duration: 140ms; easing: ease-out; }
+        }
+        if !BigPicture.on-menu && BigPicture.shelf.length > 0: Label {
+            x: root.edge;
+            y: root.top + home.tall + 56px;
+            width: home.room;
+            text: BigPicture.shelf[BigPicture.shelf-index].title;
+            font-size: 30px;
+            font-weight: 700;
+        }
+        HorizontalLayout {
+            x: root.edge;
+            y: root.height - root.bottom - 84px;
+            height: 60px;
+            alignment: start;
+            spacing: 14px;
+            for name[i] in [@tr("Biblioteca"), @tr("Loja"), Friends.unread + Friends.requests > 0 ? @tr("Amigos ({})", Friends.unread + Friends.requests) : @tr("Amigos"), @tr("Downloads"), @tr("Ajustes"), @tr("Sair do Big Picture")]: BigButton {
+                text: name;
+                selected: BigPicture.on-menu && i == BigPicture.menu-index;
+            }
+        }
+    }
+
+    if BigPicture.screen == 1 || (BigPicture.screen == 2 && !BigPicture.in-store): library := Rectangle {
+        property <length> keyboard: BigPicture.screen == 2 ? 330px : 0px;
+        property <length> gap: 20px;
+        property <length> room: root.width - root.edge * 2;
+        property <int> columns: max(3, floor((room + gap) / (clamp(root.width * 0.125, 150px, 300px) * Theme.covers + gap)));
+        property <length> wide: (room - gap * (columns - 1)) / columns;
+        property <length> tall: wide * 4 / 3;
+        property <length> view: root.height - root.top - root.bottom - keyboard;
+        property <int> line: floor(BigPicture.cell / columns);
+        property <length> slide: BigPicture.screen == 2 ? 0px : max(0px, (line + 1) * (tall + gap) + 8px - view);
+        init => { BigPicture.columns = self.columns; }
+        changed columns => { BigPicture.columns = self.columns; }
+        y: root.top + keyboard;
+        x: 0;
+        width: root.width;
+        height: view;
+        clip: true;
+        for game[i] in root.games: Card {
+            // Fora da tela não há o que desenhar.
+            visible: self.y + self.height > 0px && self.y < library.height;
+            x: root.edge + mod(i, library.columns) * (library.wide + library.gap);
+            y: 8px + floor(i / library.columns) * (library.tall + library.gap) - library.slide;
+            width: library.wide;
+            height: library.tall;
+            game: game;
+            selected: BigPicture.screen == 1 && i == BigPicture.cell;
+            animate y { duration: 140ms; easing: ease-out; }
+        }
+        if root.games.length == 0: Label { x: root.edge; y: 20px; text: @tr("Nenhum jogo encontrado."); font-size: 20px; color: Theme.dim; }
+    }
+
+    if BigPicture.screen == 2: Keyboard {
+        x: root.edge;
+        y: root.top;
+        width: min(root.width - root.edge * 2, 780px);
+        text: BigPicture.query;
+        hint: @tr("Escolha as letras");
+    }
+
+    if BigPicture.screen == 10: Rectangle {
+        property <length> half: min((root.width - root.edge * 2 - 32px) * 0.5, 780px);
+        Keyboard {
+            x: root.edge;
+            y: root.top;
+            width: parent.half;
+            text: Friends.draft;
+            hint: @tr("Escreva uma mensagem");
+        }
+        Label { x: root.edge; y: root.top + 330px; width: parent.half; text: Friends.sending ? @tr("Enviando…") : Friends.line; font-size: 18px; color: Theme.dim; }
+        Rectangle {
+            x: root.edge + parent.half + 32px;
+            y: root.top;
+            width: root.width - self.x - root.edge;
+            height: root.height - root.top - root.bottom;
+            border-radius: Theme.large;
+            background: Theme.panel.with-alpha(85%);
+            clip: true;
+            talk := Bubbles { width: 100%; height: 100%; size: 18px; gap: 20px; }
+            if Friends.messages.length == 0: Label { text: Friends.loading ? @tr("Buscando…") : @tr("Nenhuma mensagem ainda."); color: Theme.dim; font-size: 18px; width: 100%; horizontal-alignment: center; }
+            property <int> asked: BigPicture.chat-move;
+            init => { BigPicture.chat-at-top = false; }
+            changed asked => {
+                talk.offset = clamp(talk.offset - BigPicture.chat-step * talk.height * 0.7, min(0px, talk.height - talk.content), 0px);
+                BigPicture.chat-at-top = talk.offset >= 0px;
+            }
+        }
+    }
+
+    if BigPicture.screen == 3: VerticalLayout {
+        x: root.edge;
+        y: 0;
+        width: min(root.width - root.edge * 2, 1100px);
+        height: root.height - root.bottom - 20px;
+        alignment: end;
+        spacing: 14px;
+        Text { text: root.detail.title; color: Theme.text; font-size: clamp(root.width * 0.036, 34px, 72px); font-weight: 700; wrap: word-wrap; }
+        Label { text: root.detail.time; color: Theme.dim; font-size: 20px; }
+        if root.detail.size != "" || root.detail.version != "": Label { text: root.detail.size + (root.detail.size != "" && root.detail.version != "" ? "  ·  " : "") + root.detail.version; color: Theme.dim; font-size: 16px; }
+        if root.detail.status != "": Text { text: root.detail.status; color: Theme.accent; font-size: 18px; wrap: word-wrap; }
+        if root.detail.has-progress: Bar { value: root.detail.progress; }
+        HorizontalLayout {
+            alignment: start;
+            padding-top: 10px;
+            spacing: 14px;
+            for button[i] in BigPicture.buttons: BigButton { text: button.name; enabled: button.enabled; selected: i == BigPicture.button; }
+        }
+    }
+
+    if BigPicture.screen == 2 && BigPicture.in-store: Deals {
+        x: 0;
+        y: root.top + 330px;
+        width: root.width;
+        height: root.height - self.y - root.bottom;
+        edge: root.edge;
+    }
+
+    if BigPicture.screen == 4: Rectangle {
+        HorizontalLayout {
+            x: root.edge;
+            y: root.top - 8px;
+            height: 44px;
+            alignment: start;
+            spacing: 8px;
+            for name[i] in Shop.tabs: Pill { text: name; active: i == Shop.tab; selected: BigPicture.store-shelf == 0 && i == Shop.tab; }
+        }
+        HorizontalLayout {
+            x: root.edge;
+            y: root.top + 46px;
+            height: 44px;
+            alignment: start;
+            spacing: 8px;
+            for item[i] in BigPicture.filters: Pill { text: item.name; active: item.on; selected: BigPicture.store-shelf == 1 && i == BigPicture.filter; }
+        }
+        Deals {
+            x: 0;
+            y: root.top + 104px;
+            width: root.width;
+            height: root.height - self.y - root.bottom;
+            edge: root.edge;
+            focused: BigPicture.store-shelf == 2;
+        }
+    }
+
+    if BigPicture.screen == 5: Rectangle {
+        OfferScreen {
+            x: root.edge;
+            y: 24px;
+            width: root.width - root.edge * 2;
+            height: root.height - root.bottom - 24px - 84px;
+        }
+        HorizontalLayout {
+            x: root.edge;
+            y: root.height - root.bottom - 68px;
+            height: 60px;
+            alignment: start;
+            spacing: 14px;
+            for button[i] in BigPicture.buttons: BigButton { text: button.name; enabled: button.enabled; selected: i == BigPicture.button; }
+        }
+    }
+
+    if BigPicture.screen == 6 || BigPicture.screen == 7 || BigPicture.screen == 9: Rectangle {
+        Rows {
+            x: root.edge;
+            y: root.top;
+            width: min(root.width - root.edge * 2, 1400px);
+            height: root.height - root.top - root.bottom;
+        }
+        if BigPicture.rows.length == 0: Label { x: root.edge; y: root.top; text: BigPicture.screen == 9 ? @tr("Buscando…") : @tr("Nada na fila. Abra um jogo e escolha Instalar."); font-size: 20px; color: Theme.dim; }
+    }
+
+    if BigPicture.screen == 8: Rectangle {
+        property <length> side: clamp(root.width * 0.2, 220px, 380px);
+        for name[i] in BigPicture.sections: Rectangle {
+            property <bool> current: i == BigPicture.section;
+            x: root.edge;
+            y: root.top + i * 64px;
+            width: parent.side;
+            height: 56px;
+            border-radius: Theme.large;
+            background: current ? (BigPicture.in-rows ? Theme.hover : Theme.accent) : transparent;
+            Label { x: 20px; width: parent.width - 40px; text: name; font-size: 20px; font-weight: 600; color: parent.current ? (BigPicture.in-rows ? Theme.text : Theme.on-accent) : Theme.dim; }
+        }
+        Rows {
+            x: root.edge + parent.side + 28px;
+            y: root.top;
+            width: min(root.width - self.x - root.edge, 1300px);
+            height: root.height - root.top - root.bottom;
+        }
+    }
+
+    HorizontalLayout {
+        x: root.edge;
+        y: root.height - 48px;
+        height: 28px;
+        alignment: start;
+        spacing: 26px;
+        Hint { button: "A"; text: BigPicture.screen == 2 || BigPicture.screen == 10 ? @tr("Escrever") : @tr("Abrir"); }
+        Hint { button: "B"; text: @tr("Voltar"); }
+        Hint { button: "Y"; text: BigPicture.screen == 10 ? @tr("Enviar") : BigPicture.screen == 4 || BigPicture.screen == 5 ? @tr("Buscar na loja") : @tr("Buscar jogo"); }
+        if BigPicture.screen == 1: Hint { button: "X"; text: @tr("Plataforma e conta"); }
+        if BigPicture.screen == 4: Hint { button: "LB"; text: @tr("Abas, com LB e RB"); }
+        if BigPicture.screen == 10: Hint { button: "LB"; text: @tr("Rolar, com LB e RB"); }
+        if BigPicture.screen == 5: Hint { button: "LB"; text: @tr("Fotos, com LB e RB"); }
+        Hint { button: "☰"; text: @tr("Início"); }
+    }
+
+    if BigPicture.prompt != "": Dialog { x: 0; y: 0; width: root.width; height: root.height; }
+}

@@ -13,6 +13,7 @@ macro_rules! warning {
 pub mod cloud;
 pub mod detect;
 pub mod games;
+pub mod itch;
 pub mod play;
 
 use std::time::Duration;
@@ -53,6 +54,19 @@ pub async fn sync_launcher(ui: &impl Ui, accounts: &Accounts) {
 
 /// Nome da conta para mostrar.
 pub fn account_name(accounts: &Accounts, id: &str) -> String {
+    if crate::gog::is_gog(id) {
+        let token = accounts.gog().load(id);
+        return token
+            .ok()
+            .and_then(|token| token.name)
+            .map_or_else(|| id.to_owned(), |name| format!("{name} (GOG)"));
+    }
+    if crate::itch::is_itch(id) {
+        return accounts
+            .itch()
+            .name(id)
+            .map_or_else(|_| id.to_owned(), |name| format!("{name} (itch.io)"));
+    }
     accounts
         .load(id)
         .map_or_else(|_| id.to_owned(), |token| token.name().to_owned())

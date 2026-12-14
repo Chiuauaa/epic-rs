@@ -13,7 +13,7 @@ use anyhow::{Context, Result, bail, ensure};
 use tokio::process::Command;
 use tracing::debug;
 
-use super::{GameLock, check_ids, proton::Proton};
+use super::{GameLock, check_ids, proton::Proton, umu::Identity};
 use crate::i18n::tr;
 use crate::{installed::Installed, sys};
 
@@ -132,6 +132,7 @@ pub struct Prefix {
     home: Home,
     /// Pasta do epic-rs para este jogo.
     own: PathBuf,
+    identity: Identity,
     _lock: GameLock,
 }
 
@@ -145,8 +146,14 @@ impl Prefix {
         Ok(Self {
             home,
             own: prefix_root(game, app_name)?,
+            identity: Identity::default(),
             _lock: lock,
         })
+    }
+
+    /// Para o umu aplicar as correções deste jogo.
+    pub fn identify(&mut self, identity: Identity) {
+        self.identity = identity;
     }
 
     pub fn path(&self) -> PathBuf {
@@ -187,15 +194,26 @@ impl Prefix {
         Ok(())
     }
 
-    /// Abre o jogo e espera ele fechar.
+    /// Abre o jogo e espera ele fechar. Sem `proton`, é um programa de Linux.
     pub async fn run(
         &self,
-        proton: &Path,
+        proton: Option<&Path>,
         log: &Path,
         exe: &Path,
         args: &[OsString],
+        folder: Option<&Path>,
     ) -> Result<ExitStatus> {
-        let folder = exe.parent().context(tr!("executável sem pasta"))?;
+        let folder = folder
+            .or(exe.parent())
+            .context(tr!("executável sem pasta"))?;
+        let Some(proton) = proton else {
+            return logged(&mut Command::new(exe), log)?
+                .args(args)
+                .current_dir(folder)
+                .status()
+                .await
+                .with_context(|| tr!("não consegui abrir {}", exe.display()));
+        };
         let mut command = self.command(proton, log)?;
         command.arg(exe).args(args).current_dir(folder);
         if !self.home.official {
@@ -226,11 +244,6 @@ impl Prefix {
     }
 
     fn command(&self, proton: &Path, log: &Path) -> Result<Command> {
-        let output = sys::private_options()
-            .create(true)
-            .append(true)
-            .open(log)
-            .with_context(|| tr!("não consegui criar {}", log.display()))?;
         let mut command = if self.home.official {
             // Do jeito que o launcher oficial abre, para o ambiente continuar
             // servindo aos dois.
@@ -245,17 +258,26 @@ impl Prefix {
             command
                 .env("WINEPREFIX", &self.home.dir)
                 .env("PROTONPATH", proton)
-                .env("GAMEID", "umu-default")
-                .env("STORE", "egs");
+                .env("GAMEID", &self.identity.game)
+                .env("STORE", self.identity.store);
             command
         };
-        command
-            // No modo de depuração o umu escreveria os argumentos, com o código, no log.
-            .env_remove("UMU_LOG")
-            .env_remove("PROTON_LOG")
-            .stdin(Stdio::null())
-            .stdout(output.try_clone()?)
-            .stderr(output);
+        // No modo de depuração o umu escreveria os argumentos, com o código, no log.
+        command.env_remove("UMU_LOG").env_remove("PROTON_LOG");
+        logged(&mut command, log)?;
         Ok(command)
     }
+}
+
+/// Manda o que o programa escrever para `log`.
+fn logged<'a>(command: &'a mut Command, log: &Path) -> Result<&'a mut Command> {
+    let output = sys::private_options()
+        .create(true)
+        .append(true)
+        .open(log)
+        .with_context(|| tr!("não consegui criar {}", log.display()))?;
+    Ok(command
+        .stdin(Stdio::null())
+        .stdout(output.try_clone()?)
+        .stderr(output))
 }

@@ -1,12 +1,12 @@
-use std::{fs, io::Write, path::Path, sync::Mutex, time::Duration};
+use std::{collections::BTreeSet, fs, io::Write, path::Path, sync::Mutex, time::Duration};
 
 use anyhow::Result;
 use epic_rs::{
     download::{
         chunk,
         install::{
-            Options, Place, Problem, Progress, Source, discard, disk_paths, folder_name, install,
-            is_mixed, uninstall, update_size, verify,
+            Options, Place, Problem, Progress, Source, chosen_tags, discard, disk_paths,
+            folder_name, install, is_mixed, uninstall, update_size, verify,
         },
     },
     manifest::{Chunk, ChunkPart, FileEntry, Guid, Manifest, sha1},
@@ -30,7 +30,7 @@ fn chunk_info(number: u32) -> Chunk {
     Chunk {
         guid: Guid([number, 2, 3, 4]),
         rolling_hash: u64::from(number),
-        sha1: Some(sha1(&content(number))),
+        hash: Some(sha1(&content(number)).into()),
         group: 7,
         window_size: 1000,
         file_size: 500,
@@ -62,7 +62,7 @@ fn file(path: &str, parts: &[(u32, u32, u32)]) -> (FileEntry, Vec<u8>) {
     let entry = FileEntry {
         path: path.into(),
         symlink_target: String::new(),
-        sha1: sha1(&data),
+        hash: sha1(&data).into(),
         executable: path.ends_with(".sh"),
         install_tags: Vec::new(),
         parts: parts
@@ -143,7 +143,8 @@ fn encode(manifest: &Manifest) -> Vec<u8> {
     list.iter().for_each(|c| guid(&mut chunks, c.guid));
     list.iter()
         .for_each(|c| chunks.extend(c.rolling_hash.to_le_bytes()));
-    list.iter().for_each(|c| chunks.extend(c.sha1.unwrap()));
+    list.iter()
+        .for_each(|c| chunks.extend(c.hash.unwrap().as_ref()));
     list.iter().for_each(|c| chunks.push(c.group));
     list.iter().for_each(|c| number(&mut chunks, c.window_size));
     list.iter()
@@ -154,7 +155,7 @@ fn encode(manifest: &Manifest) -> Vec<u8> {
     number(&mut files, list.len() as u32);
     list.iter().for_each(|f| text(&mut files, &f.path));
     list.iter().for_each(|_| text(&mut files, ""));
-    list.iter().for_each(|f| files.extend(f.sha1));
+    list.iter().for_each(|f| files.extend(f.hash.as_ref()));
     list.iter()
         .for_each(|f| files.push(u8::from(f.executable) << 2));
     list.iter().for_each(|_| number(&mut files, 0));
@@ -194,20 +195,38 @@ async fn run_damaged(
     dir: &Path,
     damaged: &[&str],
 ) -> Result<Vec<Progress>> {
+    let options = Options {
+        damaged: damaged.iter().map(Into::into).collect(),
+        ..quick()
+    };
+    run_with(manifest, servers, dir, &options).await
+}
+
+fn quick() -> Options {
+    Options {
+        jobs: 3,
+        retry_delay: Duration::from_millis(1),
+        ..Options::default()
+    }
+}
+
+async fn run_with(
+    manifest: &Manifest,
+    servers: &[String],
+    dir: &Path,
+    options: &Options,
+) -> Result<Vec<Progress>> {
     let log = Mutex::new(Vec::new());
     install(
         Source {
             http: &reqwest::Client::new(),
             servers,
+            addon_servers: &[],
             manifest,
             manifest_bytes: &encode(manifest),
         },
         dir,
-        &Options {
-            jobs: 3,
-            retry_delay: Duration::from_millis(1),
-            damaged: damaged.iter().map(Into::into).collect(),
-        },
+        options,
         &|progress| log.lock().unwrap().push(progress),
     )
     .await?;
@@ -354,7 +373,7 @@ fn chunk_is_checked_before_use() {
     }
     // Sem SHA-1 no manifest, vale o que está no próprio chunk.
     let mut unknown = chunk_info(1);
-    unknown.sha1 = None;
+    unknown.hash = None;
     assert!(chunk::open(&good, &unknown).is_ok());
     let mut wrong_hash = good.clone();
     wrong_hash[41] ^= 1;
@@ -618,6 +637,7 @@ async fn an_addon_lives_inside_the_game_without_owning_it() {
             Source {
                 http: &reqwest::Client::new(),
                 servers: &servers,
+                addon_servers: &[],
                 manifest: &addon,
                 manifest_bytes: &encode(&addon),
             },
@@ -651,4 +671,104 @@ async fn an_addon_lives_inside_the_game_without_owning_it() {
     assert_eq!(uninstall(&dir).unwrap(), 0, "leva os complementos junto");
     assert!(!dir.exists());
     assert!(Place::addon(&dir, "../fora").is_err());
+}
+
+/// O jogo de sempre, com `b.pak` só para quem quer inglês e `jogar.sh` para quem
+/// quer inglês ou francês.
+fn game_in_parts() -> Manifest {
+    let (mut manifest, _) = game();
+    manifest.files[1].install_tags = vec!["en".into()];
+    manifest.files[2].install_tags = vec!["fr".into(), "en".into()];
+    manifest
+}
+
+fn parts(tags: &[&str]) -> Options {
+    Options {
+        tags: Some(tags.iter().map(|tag| (*tag).to_owned()).collect()),
+        ..quick()
+    }
+}
+
+fn kept(manifest: &Manifest, tags: &[&str]) -> Manifest {
+    let mut manifest = manifest.clone();
+    manifest.keep(&tags.iter().map(|tag| (*tag).to_owned()).collect());
+    manifest
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_the_chosen_parts_are_downloaded() {
+    let manifest = game_in_parts();
+    let root = TempDir::new().unwrap();
+    let dir = root.path().join("Jogo");
+    let server = MockServer::start().await;
+    // O chunk 2 só serve a `b.pak`, que ficou de fora.
+    for (number, times) in [(0, 1), (1, 1), (2, 0), (3, 1)] {
+        serve(&server, number, times).await;
+    }
+    let servers = [server.uri()];
+    run_with(&manifest, &servers, &dir, &parts(&["fr"]))
+        .await
+        .unwrap();
+    assert!(dir.join("Dados/a.pak").exists() && dir.join("jogar.sh").exists());
+    assert!(!dir.join("Dados/b.pak").exists());
+    assert_eq!(
+        chosen_tags(&dir).unwrap(),
+        Some(BTreeSet::from(["fr".to_owned()]))
+    );
+    let wanted = kept(&manifest, &["fr"]);
+    assert!(verify(&dir, &wanted, &|_| {}).unwrap().is_empty());
+    server.verify().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn parts_can_be_added_and_removed_later() {
+    let manifest = game_in_parts();
+    let root = TempDir::new().unwrap();
+    let dir = root.path().join("Jogo");
+    let server = MockServer::start().await;
+    // O chunk 1 está só em parte em `a.pak`, então é baixado de novo para `b.pak`.
+    for (number, times) in [(0, 1), (1, 2), (2, 1), (3, 1)] {
+        serve(&server, number, times).await;
+    }
+    let servers = [server.uri()];
+    run_with(&manifest, &servers, &dir, &parts(&["fr"]))
+        .await
+        .unwrap();
+
+    let (_, expected) = game();
+    run_with(&manifest, &servers, &dir, &quick()).await.unwrap();
+    check(&dir, &expected);
+    assert_eq!(chosen_tags(&dir).unwrap(), None, "agora está inteiro");
+
+    // Tirar uma parte não precisa de rede e não mexe no resto.
+    fs::write(dir.join("save.dat"), "precioso").unwrap();
+    run_with(&manifest, &[OFFLINE.into()], &dir, &parts(&[]))
+        .await
+        .unwrap();
+    assert!(dir.join("Dados/a.pak").exists() && dir.join("save.dat").exists());
+    assert!(!dir.join("Dados/b.pak").exists() && !dir.join("jogar.sh").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancelled_change_of_parts_keeps_the_previous_choice() {
+    let manifest = game_in_parts();
+    let root = TempDir::new().unwrap();
+    let dir = root.path().join("Jogo");
+    let server = MockServer::start().await;
+    for number in [0, 1, 3] {
+        serve(&server, number, 1).await;
+    }
+    run_with(&manifest, &[server.uri()], &dir, &parts(&["fr"]))
+        .await
+        .unwrap();
+    let before = chosen_tags(&dir).unwrap();
+    assert!(
+        run_with(&manifest, &[OFFLINE.into()], &dir, &quick())
+            .await
+            .is_err()
+    );
+    assert!(discard(&dir).unwrap());
+    assert_eq!(chosen_tags(&dir).unwrap(), before);
+    let wanted = kept(&manifest, &["fr"]);
+    assert!(verify(&dir, &wanted, &|_| {}).unwrap().is_empty());
 }

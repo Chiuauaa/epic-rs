@@ -8,6 +8,8 @@ stage="$(mktemp -d)"
 trap 'find "$stage" -depth -delete' EXIT
 appdir="$stage/epic-rs.AppDir"
 mkdir -p "$appdir/usr/bin" "$(dirname "$out")"
+# Sem isto, o programa levaria o caminho da pasta pessoal de quem compila.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/compilacao"
 nice cargo build --locked --release --workspace
 install -m755 -t "$appdir/usr/bin" "$build/epic-rs" "$build/epic-rs-gui" "$build/epic-rs-web"
 install -m644 gui/data/epic-rs.desktop gui/data/epic-rs.svg "$appdir/"

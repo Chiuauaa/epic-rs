@@ -151,7 +151,7 @@ async fn uses_the_official_home_only_for_its_own_accounts() {
     let exe = data.path().join("jogo.exe");
     let log = data.path().join("log");
     prefix
-        .run(&proton.path, &log, &exe, &["-x".into()])
+        .run(Some(&proton.path), &log, &exe, &["-x".into()], None)
         .await
         .unwrap();
     let home = home.display();

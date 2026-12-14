@@ -141,7 +141,7 @@ impl Saves {
         let remote: HashMap<String, String> = manifest
             .files
             .iter()
-            .map(|file| (file.path.to_lowercase(), hex::encode(file.sha1)))
+            .map(|file| (file.path.to_lowercase(), hex::encode(file.hash)))
             .collect();
         let same = remote.len() == local.len()
             && local
@@ -501,7 +501,7 @@ async fn fetch_files(
             output.write_all(content)?;
         }
         output.sync_all()?;
-        if sha1(&fs::read(&path)?) != file.sha1 {
+        if !file.hash.matches(&fs::read(&path)?) {
             bail!(tr!("{:?} veio corrompido da nuvem", file.path));
         }
     }

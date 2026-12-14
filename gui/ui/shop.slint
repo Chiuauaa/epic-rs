@@ -87,7 +87,7 @@ export global Shop {
     callback back();
 }
 
-component PriceTag inherits HorizontalLayout {
+export component PriceTag inherits HorizontalLayout {
     in property <string> price;
     in property <string> before;
     in property <string> discount;
@@ -95,7 +95,7 @@ component PriceTag inherits HorizontalLayout {
     spacing: 8px;
     alignment: start;
     if root.discount != "": Rectangle {
-        border-radius: 4px;
+        border-radius: Theme.small;
         background: Theme.accent;
         HorizontalLayout { padding-left: 6px; padding-right: 6px; Text { text: root.discount; color: Theme.on-accent; font-size: root.size - 1px; font-weight: 700; vertical-alignment: center; } }
     }
@@ -126,7 +126,7 @@ export component StoreGrid inherits Rectangle {
         y: floor(index / root.columns) * (root.tall + root.gap);
         width: root.cell;
         height: root.tall;
-        border-radius: 8px;
+        border-radius: Theme.large;
         background: card.has-hover ? Theme.raised : Theme.panel;
         clip: true;
         accessible-role: button;
@@ -233,7 +233,7 @@ component Gallery inherits VerticalLayout {
     property <length> thumb: 108px;
     Rectangle {
         height: root.area * 9 / 16;
-        border-radius: 8px;
+        border-radius: Theme.large;
         clip: true;
         background: Theme.panel;
         if Shop.photos.length > 0 && Shop.photos[Shop.photo].has-image: Image { width: 100%; height: 100%; source: Shop.photos[Shop.photo].image; image-fit: cover; }
@@ -245,14 +245,14 @@ component Gallery inherits VerticalLayout {
             x: i * (root.thumb + 8px);
             width: root.thumb;
             height: root.thumb * 9 / 16;
-            border-radius: 4px;
+            border-radius: Theme.small;
             clip: true;
             background: Theme.panel;
             accessible-role: button;
             accessible-label: @tr("Foto {}", i + 1);
             accessible-action-default => { Shop.photo = i; }
             if photo.has-image: Image { width: 100%; height: 100%; source: photo.image; image-fit: cover; opacity: i == Shop.photo || over.has-hover ? 1 : 0.55; }
-            Rectangle { border-radius: 4px; border-width: i == Shop.photo ? 2px : 0px; border-color: Theme.accent; }
+            Rectangle { border-radius: Theme.small; border-width: i == Shop.photo ? 2px : 0px; border-color: Theme.accent; }
             over := TouchArea { mouse-cursor: pointer; clicked => { Shop.photo = i; } }
         }
     }
@@ -261,7 +261,7 @@ component Gallery inherits VerticalLayout {
 component BuyBox inherits Rectangle {
     callback open-game(string);
     background: Theme.panel;
-    border-radius: 8px;
+    border-radius: Theme.large;
     VerticalLayout {
         padding: 18px;
         spacing: 12px;
@@ -314,7 +314,7 @@ export component OfferPage inherits Rectangle {
             if Shop.requirements.length > 0: Title { text: @tr("O que o PC precisa"); }
             if Shop.requirements.length > 0: Rectangle {
                 background: Theme.panel;
-                border-radius: 8px;
+                border-radius: Theme.large;
                 VerticalLayout {
                     padding: 16px;
                     spacing: 10px;

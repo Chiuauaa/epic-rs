@@ -1,18 +1,26 @@
 //! Comando `launch`: escolhe a conta e o Proton e abre o jogo.
 
-use std::{fs, path::PathBuf, time::Instant};
+use std::{
+    ffi::OsString,
+    fs,
+    path::{Path, PathBuf},
+    time::Instant,
+};
 
 use crate::{
     accounts::Accounts,
     api::{self, catalog, http_client, library::LibraryItem, ownership},
     config, detect,
     download::install,
+    gog::{self, components},
     installed::{Choice, Installed, Registry},
+    itch,
     launch::{
         self, Home, Prefix, Session,
         proton::{self, Proton},
     },
     library::{self, AccountLibrary, GameEntry},
+    manifest::Manifest,
     saves::{Owner, Saves},
     ui::{Question, Ui},
 };
@@ -59,6 +67,9 @@ pub async fn launch(
             "a atualização de {} parou no meio; rode `epic-rs update` para terminar",
             game.title
         ));
+    }
+    if gog::is_gog(&app) || itch::is_itch(&app) {
+        return launch_plain(ui, accounts, &app, game, account, proton, choose).await;
     }
     let exe = launch::executable(game)?;
     let saved = registry.choices.get(&app).filter(|_| !choose);
@@ -132,7 +143,7 @@ pub async fn launch(
     .remove(&item.catalog_item_id)
     .context(tr!("a Epic não informou os dados do jogo"))?;
 
-    let prefix = Prefix::open(game, &app, &player, home)?;
+    let prefix = open_prefix(game, &app, &player, home).await?;
     let logs = state.join("logs");
     fs::create_dir_all(&logs)?;
     let log = logs.join(format!("{app}.log"));
@@ -199,7 +210,9 @@ pub async fn launch(
     )?;
     ui.playing(true);
     let start = Instant::now();
-    let status = prefix.run(&proton.path, &log, &exe, &args).await;
+    let status = prefix
+        .run(Some(&proton.path), &log, &exe, &args, None)
+        .await;
     ui.playing(false);
     let saved = Registry::update(&state, |registry| {
         registry.last_played.insert(app.clone(), Utc::now());
@@ -230,6 +243,280 @@ pub async fn launch(
         );
     }
     Ok(())
+}
+
+/// Reserva o jogo, já com as correções que o umu tem para ele.
+async fn open_prefix(game: &Installed, app: &str, player: &str, home: Home) -> Result<Prefix> {
+    #[cfg_attr(windows, expect(unused_mut, reason = "lá não há umu"))]
+    let mut prefix = Prefix::open(game, app, player, home)?;
+    #[cfg(unix)]
+    if !itch::is_itch(app) {
+        use crate::launch::umu;
+        let (store, code) = match app.strip_prefix(gog::PREFIX) {
+            Some(product) => ("gog", product),
+            None => ("egs", app),
+        };
+        let found = umu::identify(&http_client()?, umu::BASE_URL, store, code).await;
+        prefix.identify(found);
+    }
+    Ok(prefix)
+}
+
+/// Roda os instaladores de componentes do Windows que o jogo traz ou pede, no
+/// ambiente da conta que o jogou por último.
+pub async fn components(ui: &impl Ui, query: &str) -> Result<()> {
+    let state = config::state_dir()?;
+    let registry = Registry::load(&state)?;
+    let app = find_installed(&registry, query)?;
+    let game = &registry.games[&app];
+    if game.official {
+        bail!(tr!(
+            "{} é cuidado pelo launcher oficial; use-o para isso",
+            game.title
+        ));
+    }
+    let bytes = install::installed_manifest(&game.place(&app)?)?
+        .context(tr!("a instalação não terminou; repita `epic-rs install`"))?;
+    let manifest = Manifest::parse(&bytes)?;
+    if !manifest.has_components() {
+        bail!(tr!("{} não pede nenhum componente", game.title));
+    }
+    let choice = registry.choices.get(&app).context(tr!(
+        "abra o jogo uma vez antes, para o ambiente dele existir"
+    ))?;
+
+    let http = http_client()?;
+    let mut installers = Vec::new();
+    if !manifest.prereq_path.is_empty() {
+        let name = match manifest.prereq_name.as_str() {
+            "" => manifest.prereq_path.clone(),
+            name => name.to_owned(),
+        };
+        let exe = launch::inside(&game.path, &manifest.prereq_path.replace('\\', "/"))?;
+        installers.push((name, exe, manifest.prereq_args.clone()));
+    }
+    if !manifest.dependencies.is_empty() {
+        let cache = config::cache_dir()?;
+        let found =
+            components::find(&http, gog::build::CONTENT_URL, &manifest.dependencies).await?;
+        for component in found {
+            let exe = components::download(
+                &http,
+                components::CDN_URL,
+                &component,
+                &cache,
+                &|progress| ui.progress(progress),
+            )
+            .await;
+            ui.progress_end();
+            let name = match component.readable_name.as_str() {
+                "" => component.id,
+                name => name.to_owned(),
+            };
+            installers.push((name, exe?, component.executable.arguments));
+        }
+    }
+
+    let home = Home::own(game, &app, &choice.account)?;
+    let prefix = open_prefix(
+        game,
+        &app,
+        translate("com componentes sendo instalados"),
+        home,
+    )
+    .await?;
+    let logs = state.join("logs");
+    fs::create_dir_all(&logs)?;
+    let log = logs.join(format!("{app}-componentes.log"));
+    let _ = fs::remove_file(&log);
+    if !prefix.is_ready() {
+        prefix.prepare(&choice.proton, &log).await?;
+    }
+    let mut failures = 0;
+    for (name, exe, arguments) in installers {
+        note!(ui, "Instalando {name}...");
+        let arguments = launch::split_command(&arguments)?
+            .into_iter()
+            .map(Into::into);
+        let is_package = exe
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("msi"));
+        let folder = exe.parent().map(Path::to_owned);
+        let (exe, arguments): (PathBuf, Vec<OsString>) = if is_package {
+            let start = ["/i".into(), exe.into_os_string()];
+            (
+                "msiexec".into(),
+                start.into_iter().chain(arguments).collect(),
+            )
+        } else {
+            (exe, arguments.collect())
+        };
+        let status = prefix
+            .run(
+                Some(&choice.proton),
+                &log,
+                &exe,
+                &arguments,
+                folder.as_deref(),
+            )
+            .await?;
+        // 3010 pede para reiniciar; 1638 é porque já há um mais novo. No Linux só
+        // chega o resto da divisão por 256.
+        let fine = |code: i32| {
+            [0, 3010, 1638].contains(&code)
+                || cfg!(unix) && [3010 % 256, 1638 % 256].contains(&code)
+        };
+        if !status.code().is_some_and(fine) {
+            failures += 1;
+            warning!(
+                ui,
+                "{name} não foi instalado ({status}); veja {}",
+                log.display()
+            );
+        }
+    }
+    if failures > 0 {
+        bail!(tr!("{failures} componente(s) não foram instalados"));
+    }
+    note!(ui, "Os componentes de {} foram instalados.", game.title);
+    Ok(())
+}
+
+/// O mesmo na GOG e na itch.io, cujos jogos não recebem nada da loja ao abrir.
+async fn launch_plain(
+    ui: &impl Ui,
+    accounts: &Accounts,
+    app: &str,
+    game: &Installed,
+    account: Option<String>,
+    proton: Option<String>,
+    choose: bool,
+) -> Result<()> {
+    let state = config::state_dir()?;
+    let registry = Registry::load(&state)?;
+    let saved = registry.choices.get(app).filter(|_| !choose);
+    let start = match app.strip_prefix(gog::PREFIX) {
+        Some(product) => gog::release::start(&game.path, product)?,
+        None => gog::release::Start {
+            exe: game.launch_exe.clone(),
+            ..Default::default()
+        },
+    };
+    let find = |path: &str| launch::inside(&game.path, &path.replace('\\', "/"));
+    let exe = find(&start.exe)?;
+    let folder = match start.folder.as_str() {
+        "" => None,
+        folder => Some(find(folder)?),
+    };
+    let args: Vec<_> = launch::split_command(&start.arguments)?
+        .into_iter()
+        .map(Into::into)
+        .collect();
+
+    let owners = match app.strip_prefix(itch::PREFIX) {
+        Some(number) => super::itch::owners(ui, accounts, number.parse()?).await?,
+        None => gog_owners(ui, accounts, app).await?,
+    };
+    let owners: Vec<AccountLibrary> = owners
+        .into_iter()
+        .map(|account| AccountLibrary {
+            account,
+            access_token: String::new(),
+            items: Vec::new(),
+        })
+        .collect();
+    if owners.is_empty() {
+        bail!(tr!("nenhuma conta conectada possui {}", game.title));
+    }
+    let explicit = account.is_some();
+    let wanted = account.or_else(|| saved.map(|choice| choice.account.clone()));
+    let owner = choose_account(ui, accounts, &owners, wanted, explicit).await?;
+    // Um jogo feito para este sistema não passa pelo Proton.
+    let native = !launch::is_windows_program(&exe)?;
+    let proton = if native {
+        None
+    } else {
+        let proton = choose_proton(
+            ui,
+            proton.as_deref(),
+            saved.map(|choice| &choice.proton),
+            registry.last_proton.as_ref(),
+        );
+        Some(proton.await?.path)
+    };
+    Registry::update(&state, |registry| {
+        registry.last_played.insert(app.to_owned(), Utc::now());
+        if proton.is_some() {
+            registry.last_proton.clone_from(&proton);
+        }
+        registry.choices.insert(
+            app.to_owned(),
+            Choice {
+                account: owner.account.clone(),
+                proton: proton.clone().unwrap_or_default(),
+            },
+        );
+    })
+    .await?;
+
+    let player = account_name(accounts, &owner.account);
+    note!(ui, "Abrindo {} com a conta {player}.", game.title);
+    let home = Home::own(game, app, &owner.account)?;
+    let prefix = open_prefix(game, app, &player, home).await?;
+    let logs = state.join("logs");
+    fs::create_dir_all(&logs)?;
+    let log = logs.join(format!("{app}.log"));
+    let _ = fs::remove_file(&log);
+    if let Some(proton) = proton.as_ref().filter(|_| !prefix.is_ready()) {
+        note!(
+            ui,
+            "Preparando o Proton para este jogo; só na primeira vez..."
+        );
+        prefix.prepare(proton, &log).await?;
+    }
+    ui.playing(true);
+    let begin = Instant::now();
+    let status = prefix
+        .run(proton.as_deref(), &log, &exe, &args, folder.as_deref())
+        .await;
+    ui.playing(false);
+    let saved = Registry::update(&state, |registry| {
+        registry.last_played.insert(app.to_owned(), Utc::now());
+        *registry.played.entry(app.to_owned()).or_default() += begin.elapsed().as_secs();
+    });
+    if let Err(error) = saved.await {
+        warning!(ui, "Não guardei o tempo de jogo: {error:#}");
+    }
+    let status = status?;
+    note!(ui, "{} foi fechado.", game.title);
+    if !status.success() {
+        note!(
+            ui,
+            "Ele devolveu um código de saída ({status}). Se fechou sozinho, veja {}",
+            log.display()
+        );
+    }
+    Ok(())
+}
+
+/// Contas da GOG que têm o jogo agora.
+async fn gog_owners(ui: &impl Ui, accounts: &Accounts, app: &str) -> Result<Vec<String>> {
+    let shop = accounts.gog();
+    let mut owners = Vec::new();
+    for id in shop.ids()? {
+        match shop.library(&id).await {
+            Ok(games)
+                if games
+                    .iter()
+                    .any(|game| app == format!("{}{}", gog::PREFIX, game.id)) =>
+            {
+                owners.push(id);
+            }
+            Ok(_) => {}
+            Err(error) => warning!(ui, "{}: {error:#}", account_name(accounts, &id)),
+        }
+    }
+    Ok(owners)
 }
 
 async fn send_saves(

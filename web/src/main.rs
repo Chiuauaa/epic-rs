@@ -1,6 +1,7 @@
 //! Páginas da Epic que só funcionam num navegador: login e loja.
 //!
 //! - `login`: mostra a página e escreve na saída a resposta final, que tem o código.
+//! - `login-gog`: o mesmo na GOG, onde o código vem no endereço.
 //! - `store`: navega pela loja até a janela ser fechada.
 //!
 //! O endereço chega pela entrada, porque pode conter um código de acesso e os
@@ -21,8 +22,32 @@ mod windows;
 #[cfg(windows)]
 use windows::show;
 
-/// Só esta página traz o código.
-const DONE: &str = "https://www.epicgames.com/id/api/redirect?";
+/// O que abrir e quando parar.
+struct Target {
+    name: &'static str,
+    /// Começo do endereço em que o login termina. Sem ele, é só navegar.
+    done: Option<&'static str>,
+    /// A resposta é o próprio endereço, e não o conteúdo da página.
+    in_address: bool,
+}
+
+fn target(mode: &str) -> Option<Target> {
+    let (name, done, in_address) = match mode {
+        "login" => (
+            "Epic Games",
+            Some("https://www.epicgames.com/id/api/redirect?"),
+            false,
+        ),
+        "login-gog" => ("GOG", Some("https://embed.gog.com/on_login_success?"), true),
+        "store" => ("Epic Games", None, false),
+        _ => return None,
+    };
+    Some(Target {
+        name,
+        done,
+        in_address,
+    })
+}
 
 /// Só páginas: nada de chamar outros programas a partir do site.
 fn is_page(address: &str) -> bool {
@@ -36,12 +61,10 @@ fn main() -> ExitCode {
     let mut address = String::new();
     let read = std::io::stdin().read_line(&mut address);
     let address = address.trim();
-    if !["login", "store"].contains(&mode.as_str())
-        || read.is_err()
-        || !address.starts_with("https://")
-    {
-        eprintln!("uso: epic-rs-web login|store, com o endereço na entrada");
+    let target = target(&mode).filter(|_| read.is_ok() && address.starts_with("https://"));
+    let Some(target) = target else {
+        eprintln!("uso: epic-rs-web login|login-gog|store, com o endereço na entrada");
         return ExitCode::FAILURE;
-    }
-    show(mode == "login", address)
+    };
+    show(&target, address)
 }

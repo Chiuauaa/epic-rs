@@ -10,7 +10,7 @@
 //! sendo baixada. `trocando` existe só enquanto os arquivos mudam de lugar.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     fs::{self, File, OpenOptions, TryLockError},
     io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
@@ -21,13 +21,13 @@ use std::{
 use anyhow::{Context, Result, bail, ensure};
 use futures_util::{StreamExt, stream};
 use reqwest::Client;
-use sha1::{Digest, Sha1};
 use tracing::warn;
 
 use super::chunk;
 use crate::i18n::tr;
 use crate::{
-    manifest::{Chunk, Guid, Manifest, Sha1Hash, sha1},
+    itch,
+    manifest::{Chunk, FileHash, Guid, Manifest, Store},
     storage, sys,
 };
 
@@ -35,11 +35,18 @@ use crate::{
 const CONTROL_DIR: &str = ".epic-rs";
 /// Cada arquivo danificado é refeito nas rodadas seguintes.
 const ROUNDS: usize = 3;
+/// Pasta, na de controle, com os arquivos tirados de um pacote.
+pub const STAGED: &str = "aberto";
 /// Folga para metadados do sistema de arquivos.
 const SPARE_SPACE: u64 = 256 * 1024 * 1024;
 
 /// Dentro da pasta de controle, uma pasta destas por complemento instalado.
 const ADDONS: &str = "complementos";
+
+/// Etiquetas das partes escolhidas, da versão instalada e da que está sendo
+/// baixada. Sem o arquivo, o jogo está inteiro.
+const PARTS: &str = "partes";
+const NEW_PARTS: &str = "partes-novo";
 
 /// Onde uma instalação fica: a pasta do jogo e a de controle. Um complemento usa
 /// a pasta do jogo dele, mas com controle próprio.
@@ -82,6 +89,29 @@ impl Place {
         })
     }
 
+    /// Cria a pasta de controle, se a do jogo puder ser usada, e a devolve.
+    pub fn prepare(&self) -> Result<&Path> {
+        let Self {
+            dir,
+            control,
+            addon,
+        } = self;
+        if *addon {
+            ensure!(
+                Self::from(dir).control.join("manifest").exists(),
+                tr!("instale o jogo antes do complemento")
+            );
+        } else if !control.is_dir() && !is_empty_or_missing(dir)? {
+            bail!(tr!(
+                "{} já existe e não foi criada pelo epic-rs; não vou mexer nela",
+                dir.display()
+            ));
+        }
+        fs::create_dir_all(control)
+            .with_context(|| tr!("não consegui criar {}", control.display()))?;
+        Ok(control)
+    }
+
     /// O jogo e os complementos instalados na mesma pasta, menos este.
     fn neighbors(&self) -> Result<Vec<Self>> {
         let game = Self::from(&self.dir);
@@ -116,8 +146,19 @@ impl Place {
     }
 
     fn installed(&self) -> Result<Option<Manifest>> {
-        let bytes = read_if_exists(&self.control.join("manifest"))?;
-        bytes.map(|bytes| Manifest::parse(&bytes)).transpose()
+        self.read("manifest", PARTS)
+    }
+
+    /// Um manifest da pasta de controle, só com as partes escolhidas para ele.
+    fn read(&self, manifest: &str, parts: &str) -> Result<Option<Manifest>> {
+        let Some(bytes) = read_if_exists(&self.control.join(manifest))? else {
+            return Ok(None);
+        };
+        let mut manifest = Manifest::parse(&bytes)?;
+        if let Some(tags) = read_tags(&self.control.join(parts))? {
+            manifest.keep(&tags);
+        }
+        Ok(Some(manifest))
     }
 
     /// Caminhos no disco. Um complemento segue a grafia das pastas do jogo.
@@ -140,6 +181,8 @@ pub struct Source<'a> {
     pub http: &'a Client,
     /// Endereços equivalentes, sem a barra final.
     pub servers: &'a [String],
+    /// Os dos complementos da GOG, na ordem de `Manifest::addons`.
+    pub addon_servers: &'a [Vec<String>],
     pub manifest: &'a Manifest,
     /// O manifest como veio da Epic; fica guardado para verificar e atualizar.
     pub manifest_bytes: &'a [u8],
@@ -152,6 +195,8 @@ pub struct Options {
     pub retry_delay: Duration,
     /// Arquivos instalados que precisam ser refeitos.
     pub damaged: HashSet<PathBuf>,
+    /// Etiquetas das partes a instalar, além do que é obrigatório. `None` é tudo.
+    pub tags: Option<BTreeSet<String>>,
 }
 
 impl Default for Options {
@@ -160,6 +205,7 @@ impl Default for Options {
             jobs: 12,
             retry_delay: Duration::from_millis(500),
             damaged: HashSet::new(),
+            tags: None,
         }
     }
 }
@@ -179,12 +225,17 @@ pub async fn install(
     options: &Options,
     on_progress: &(dyn Fn(Progress) + Sync),
 ) -> Result<()> {
-    let manifest = source.manifest;
+    let chosen = options.tags.as_ref().map(|tags| {
+        let mut manifest = source.manifest.clone();
+        manifest.keep(tags);
+        manifest
+    });
+    let manifest = chosen.as_ref().unwrap_or(source.manifest);
     let place = place.into();
     let mut target = tokio::task::block_in_place(|| {
-        Target::open(&place, manifest, source.manifest_bytes, &options.damaged)
+        Target::open(&place, manifest, source.manifest_bytes, options)
     })?;
-    let local = Arc::new(LocalChunks::new(&place, target.old.as_ref())?);
+    let local = Arc::new(LocalChunks::new(&place, target.old.as_ref(), manifest)?);
     let chunks: HashMap<Guid, &Chunk> = manifest.chunks.iter().map(|c| (c.guid, c)).collect();
     let used: HashSet<Guid> = (0..manifest.files.len())
         .filter(|file| !target.kept.contains(file))
@@ -211,7 +262,12 @@ pub async fn install(
         let mut jobs = Vec::with_capacity(plan.order.len());
         for guid in &plan.order {
             jobs.push((
-                chunk::path(manifest.version, chunks[guid])?,
+                match manifest.store {
+                    Store::Epic => chunk::path(manifest.version, chunks[guid])?,
+                    Store::Gog => chunk::gog_path(chunks[guid]),
+                    // Estes saem todos de `LocalChunks`.
+                    Store::Package => String::new(),
+                },
                 chunks[guid].clone(),
             ));
         }
@@ -220,13 +276,20 @@ pub async fn install(
         let mut downloads = stream::iter(jobs)
             .map(|(path, chunk)| {
                 let http = source.http.clone();
-                let servers = source.servers.to_vec();
+                let store = manifest.store;
+                let addon = match store {
+                    Store::Gog => usize::from(chunk.group).checked_sub(1),
+                    _ => None,
+                };
+                let servers = addon
+                    .and_then(|index| source.addon_servers.get(index))
+                    .map_or_else(|| source.servers.to_vec(), Clone::clone);
                 let delay = options.retry_delay;
                 let local = Arc::clone(&local);
                 AbortOnDrop(tokio::spawn(async move {
                     let data = match LocalChunks::read(local, &chunk).await {
                         Some(data) => data,
-                        None => chunk::fetch(&http, &servers, &path, &chunk, delay).await?,
+                        None => chunk::fetch(&http, store, &servers, &path, &chunk, delay).await?,
                     };
                     anyhow::Ok((chunk, data))
                 }))
@@ -263,8 +326,10 @@ pub fn discard(place: impl Into<Place>) -> Result<bool> {
         tr!("os arquivos já estão sendo trocados; deixe terminar, falta pouco")
     );
     remove_if_exists(fs::remove_file(control.join("novo")))?;
+    remove_if_exists(fs::remove_file(control.join(NEW_PARTS)))?;
     remove_if_exists(fs::remove_file(control.join("diario")))?;
     remove_if_exists(fs::remove_dir_all(control.join("parcial")))?;
+    itch::package::clear(control)?;
     if control.join("manifest").exists() {
         return Ok(true);
     }
@@ -312,11 +377,11 @@ pub fn uninstall(place: impl Into<Place>) -> Result<u64> {
     };
     let mut folders = HashSet::new();
     // Com uma troca pela metade há arquivos das duas versões.
-    for name in ["manifest", "novo"] {
-        let Some(bytes) = read_if_exists(&control.join(name))? else {
+    for (name, parts) in [("manifest", PARTS), ("novo", NEW_PARTS)] {
+        let Some(manifest) = place.read(name, parts)? else {
             continue;
         };
-        for path in place.paths(&Manifest::parse(&bytes)?)? {
+        for path in place.paths(&manifest)? {
             if shared.contains(&lower(&path)) {
                 continue;
             }
@@ -406,12 +471,18 @@ struct LocalChunks {
 }
 
 impl LocalChunks {
-    fn new(place: &Place, old: Option<&Manifest>) -> Result<Self> {
+    fn new(place: &Place, old: Option<&Manifest>, new: &Manifest) -> Result<Self> {
         let mut places = HashMap::new();
         if let Some(old) = old {
             let paths = place.paths(old)?;
             for (guid, file, offset) in whole_chunks(old) {
                 places.insert(guid, (place.dir.join(&paths[file]), offset));
+            }
+        }
+        if new.store == Store::Package {
+            let staged = place.control.join(STAGED);
+            for (guid, file, offset) in whole_chunks(new) {
+                places.insert(guid, (staged.join(&new.files[file].path), offset));
             }
         }
         Ok(Self {
@@ -422,8 +493,8 @@ impl LocalChunks {
 
     /// `None` se não houver uma cópia boa; aí o chunk é baixado.
     async fn read(self: Arc<Self>, chunk: &Chunk) -> Option<Vec<u8>> {
-        // Sem SHA-1 não há como saber se a cópia está boa.
-        let expected = chunk.sha1?;
+        // Sem o código não há como saber se a cópia está boa.
+        let expected = chunk.hash?;
         let (path, offset) = self.places.get(&chunk.guid)?.clone();
         let size = chunk.window_size as usize;
         tokio::task::spawn_blocking(move || {
@@ -432,7 +503,7 @@ impl LocalChunks {
                 let _turn = self.turn.lock().ok()?;
                 sys::read_exact_at(&File::open(path).ok()?, &mut data, offset).ok()?;
             }
-            (sha1(&data) == expected).then_some(data)
+            expected.matches(&data).then_some(data)
         })
         .await
         .ok()?
@@ -461,10 +532,10 @@ fn whole_chunks(manifest: &Manifest) -> Vec<(Guid, usize, u64)> {
 
 /// Estimativa do que uma atualização precisa baixar, sem o que já está no disco.
 pub fn update_size(old: &Manifest, new: &Manifest) -> u64 {
-    let kept: HashSet<(&str, Sha1Hash)> = old
+    let kept: HashSet<(&str, FileHash)> = old
         .files
         .iter()
-        .map(|file| (file.path.as_str(), file.sha1))
+        .map(|file| (file.path.as_str(), file.hash))
         .collect();
     let local: HashSet<Guid> = whole_chunks(old)
         .into_iter()
@@ -473,13 +544,13 @@ pub fn update_size(old: &Manifest, new: &Manifest) -> u64 {
     let needed: HashSet<Guid> = new
         .files
         .iter()
-        .filter(|file| !kept.contains(&(file.path.as_str(), file.sha1)))
+        .filter(|file| !kept.contains(&(file.path.as_str(), file.hash)))
         .flat_map(|file| file.parts.iter().map(|part| part.guid))
         .collect();
     new.chunks
         .iter()
         .filter(|chunk| needed.contains(&chunk.guid))
-        .filter(|chunk| chunk.sha1.is_none() || !local.contains(&chunk.guid))
+        .filter(|chunk| chunk.hash.is_none() || !local.contains(&chunk.guid))
         .map(|chunk| chunk.file_size)
         .sum()
 }
@@ -487,6 +558,26 @@ pub fn update_size(old: &Manifest, new: &Manifest) -> u64 {
 /// Versão instalada. `None` se a instalação nunca terminou.
 pub fn installed_manifest(place: impl Into<Place>) -> Result<Option<Vec<u8>>> {
     read_if_exists(&place.into().control.join("manifest"))
+}
+
+/// Partes escolhidas na versão instalada, ou na que está sendo baixada se o jogo
+/// ainda não terminou de instalar. `None` é o jogo inteiro.
+pub fn chosen_tags(place: impl Into<Place>) -> Result<Option<BTreeSet<String>>> {
+    let control = place.into().control;
+    let parts = match control.join("manifest").exists() {
+        true => PARTS,
+        false => NEW_PARTS,
+    };
+    read_tags(&control.join(parts))
+}
+
+fn read_tags(path: &Path) -> Result<Option<BTreeSet<String>>> {
+    read_if_exists(path)?
+        .map(|bytes| {
+            serde_json::from_slice(&bytes)
+                .with_context(|| tr!("{} está corrompido", path.display()))
+        })
+        .transpose()
 }
 
 /// Registra qual versão está em `dir`, para um jogo instalado por outro programa.
@@ -556,11 +647,11 @@ pub fn verify(
             Ok(_) if !has_size(&real, entry.size()) => problems.push(Problem::Changed(path)),
             Ok(_) => {
                 // Um setor ruim do disco também é motivo para refazer o arquivo.
-                let good = hash_file(&real, |bytes| {
+                let good = is_intact(&real, entry.hash, |bytes| {
                     progress.done += bytes;
                     on_progress(progress);
                 })
-                .is_ok_and(|hash| hash == entry.sha1);
+                .unwrap_or(false);
                 if !good {
                     problems.push(Problem::Changed(path));
                 }
@@ -612,41 +703,31 @@ impl<'a> Target<'a> {
         place: &Place,
         manifest: &'a Manifest,
         manifest_bytes: &[u8],
-        damaged: &HashSet<PathBuf>,
+        options: &Options,
     ) -> Result<Self> {
         let paths = place.paths(manifest)?;
-        let Place {
-            dir,
-            control,
-            addon,
-        } = place;
-        if *addon {
-            ensure!(
-                Place::from(dir).control.join("manifest").exists(),
-                tr!("instale o jogo antes do complemento")
-            );
-        } else if !control.is_dir() && !is_empty_or_missing(dir)? {
-            bail!(tr!(
-                "{} já existe e não foi criada pelo epic-rs; não vou mexer nela",
-                dir.display()
-            ));
-        }
-        fs::create_dir_all(control)
-            .with_context(|| tr!("não consegui criar {}", control.display()))?;
+        let Place { dir, control, .. } = place;
+        place.prepare()?;
         let lock = lock(control)?;
 
         // Um diário de outra versão do jogo não serve.
         let new_path = control.join("novo");
-        let resuming = read_if_exists(&new_path)?.is_some_and(|saved| saved == manifest_bytes);
+        let new_parts = control.join(NEW_PARTS);
+        // O diário numera os arquivos, então também depende das partes.
+        let resuming = read_if_exists(&new_path)?.is_some_and(|saved| saved == manifest_bytes)
+            && read_tags(&new_parts)? == options.tags;
         if !resuming {
             remove_if_exists(fs::remove_file(control.join("diario")))?;
             remove_if_exists(fs::remove_dir_all(control.join("parcial")))?;
+            // Sem `novo`, parar aqui no meio não deixa uma escolha trocada.
+            remove_if_exists(fs::remove_file(&new_path))?;
+            match &options.tags {
+                Some(tags) => fs::write(&new_parts, serde_json::to_vec(tags)?)?,
+                None => remove_if_exists(fs::remove_file(&new_parts))?,
+            }
             fs::write(&new_path, manifest_bytes)?;
         }
-        let old = match installed_manifest(place)? {
-            Some(bytes) => Some(Manifest::parse(&bytes)?),
-            None => None,
-        };
+        let old = place.installed()?;
         let (journal, done, recorded) = Journal::open(&control.join("diario"))?;
         let mut target = Self {
             manifest,
@@ -659,7 +740,7 @@ impl<'a> Target<'a> {
             kept: HashSet::new(),
             _lock: lock,
         };
-        target.kept = target.unchanged(damaged, is_mixed(place) && !resuming)?;
+        target.kept = target.unchanged(&options.damaged, is_mixed(place) && !resuming)?;
         let mut finished = target.kept.clone();
         // Anotado como pronto: está no provisório ou já foi para o lugar.
         finished.extend(recorded.into_iter().filter(|&file| {
@@ -683,7 +764,7 @@ impl<'a> Target<'a> {
                 .filter(|(_, (path, entry))| {
                     let path = self.place.dir.join(path);
                     has_size(&path, entry.size())
-                        && hash_file(&path, |_| {}).is_ok_and(|hash| hash == entry.sha1)
+                        && is_intact(&path, entry.hash, |_| {}).unwrap_or(false)
                 })
                 .map(|(index, _)| index)
                 .collect());
@@ -691,15 +772,15 @@ impl<'a> Target<'a> {
         let Some(old) = &self.old else {
             return Ok(HashSet::new());
         };
-        let before: HashMap<PathBuf, Sha1Hash> = self
+        let before: HashMap<PathBuf, FileHash> = self
             .place
             .paths(old)?
             .into_iter()
-            .zip(old.files.iter().map(|file| file.sha1))
+            .zip(old.files.iter().map(|file| file.hash))
             .collect();
         Ok(files
             .filter(|(_, (path, entry))| {
-                before.get(*path) == Some(&entry.sha1)
+                before.get(*path) == Some(&entry.hash)
                     && !damaged.contains(*path)
                     && self.place.dir.join(path).is_file()
             })
@@ -766,16 +847,7 @@ impl<'a> Target<'a> {
                 self.manifest.files[file].size().saturating_sub(used)
             })
             .sum();
-        let free = sys::free_space(&self.place.dir)?;
-        if free < needed + SPARE_SPACE {
-            bail!(tr!(
-                "falta espaço em {}: precisa de {:.1} GB e há {:.1} GB livres",
-                self.place.dir.display(),
-                (needed + SPARE_SPACE) as f64 / 1e9,
-                free as f64 / 1e9
-            ));
-        }
-        Ok(())
+        check_free(&self.place.dir, needed)
     }
 
     /// Grava o chunk em todos os arquivos que o usam.
@@ -843,7 +915,7 @@ impl<'a> Target<'a> {
         if entry.size() == 0 {
             self.create_partial(file)?;
         }
-        if hash_file(&partial, |_| {})? != entry.sha1 {
+        if !is_intact(&partial, entry.hash, |_| {})? {
             warn!("{:?} não passou na conferência", entry.path);
             fs::remove_file(&partial)?;
             return Ok(());
@@ -875,6 +947,11 @@ impl<'a> Target<'a> {
                 .with_context(|| tr!("não consegui gravar {}", path.display()))?;
         }
         sys::flush_disk(&self.place.dir)?;
+        // Parar entre estas trocas deixa `trocando`, e repetir confere tudo.
+        match control.join(NEW_PARTS) {
+            parts if parts.exists() => storage::rename(&parts, &control.join(PARTS))?,
+            _ => remove_if_exists(fs::remove_file(control.join(PARTS)))?,
+        }
         // Só então o jogo pode ser dado como instalado.
         storage::rename(&control.join("novo"), &control.join("manifest"))?;
         fs::remove_file(control.join("trocando"))?;
@@ -899,7 +976,7 @@ impl<'a> Target<'a> {
             if current.contains(&key(path))
                 || shared.contains(&lower(path))
                 || !has_size(&real, entry.size())
-                || hash_file(&real, |_| {})? != entry.sha1
+                || !is_intact(&real, entry.hash, |_| {})?
             {
                 continue;
             }
@@ -1022,15 +1099,32 @@ pub fn folder_name(title: &str, app_name: &str) -> String {
     }
 }
 
-fn hash_file(path: &Path, mut on_read: impl FnMut(u64)) -> Result<Sha1Hash> {
+/// Falha se o disco de `dir` não tiver `needed` bytes livres e uma folga.
+pub fn check_free(dir: &Path, needed: u64) -> Result<()> {
+    let needed = needed.saturating_add(SPARE_SPACE);
+    let free = sys::free_space(dir)?;
+    ensure!(
+        free >= needed,
+        tr!(
+            "falta espaço em {}: precisa de {:.1} GB e há {:.1} GB livres",
+            dir.display(),
+            needed as f64 / 1e9,
+            free as f64 / 1e9
+        )
+    );
+    Ok(())
+}
+
+/// O arquivo tem o conteúdo esperado?
+fn is_intact(path: &Path, expected: FileHash, mut on_read: impl FnMut(u64)) -> Result<bool> {
     let mut file = File::open(path)?;
-    let mut hasher = Sha1::new();
+    let mut checker = expected.checker();
     let mut buffer = vec![0; 1 << 20];
     loop {
         match file.read(&mut buffer)? {
-            0 => return Ok(hasher.finalize().into()),
+            0 => return Ok(checker.finish() == expected),
             count => {
-                hasher.update(&buffer[..count]);
+                checker.update(&buffer[..count]);
                 on_read(count as u64);
             }
         }

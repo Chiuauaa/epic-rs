@@ -5,6 +5,8 @@ pub enum Job {
     Install,
     Update,
     Repair,
+    /// Trocar as partes opcionais.
+    Parts,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

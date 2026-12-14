@@ -142,13 +142,18 @@ pub async fn fetch(
         return Ok(Vec::new());
     }
     let mut records = fetch_records(http, base, access_token, account, sandbox).await?;
-    let mut list: Vec<Achievement> = list
+    let list: Vec<Achievement> = list
         .into_iter()
         .map(|definition| {
             let record = records.remove(&definition.name).unwrap_or_default();
             definition.with(record)
         })
         .collect();
+    Ok(in_order(list))
+}
+
+/// Na ordem em que `fetch` as devolve.
+pub fn in_order(mut list: Vec<Achievement>) -> Vec<Achievement> {
     list.sort_by(|a, b| {
         let key = |item: &Achievement| (Reverse(item.record.unlocked), Reverse(item.record.date));
         key(a)
@@ -156,7 +161,7 @@ pub async fn fetch(
             .then(b.record.progress.total_cmp(&a.record.progress))
             .then(b.rarity.total_cmp(&a.rarity))
     });
-    Ok(list)
+    list
 }
 
 /// Código da conquista → situação na conta. Só traz as que já têm progresso.

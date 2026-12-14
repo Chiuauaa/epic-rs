@@ -1,8 +1,9 @@
 # epic-rs
 
-Cliente não oficial da Epic Games Store para Linux e Windows, com janela e linha de comando. Em desenvolvimento.
+Cliente não oficial da Epic Games Store, da GOG e da itch.io para Linux e Windows, com janela, modo Big Picture e
+linha de comando. Em desenvolvimento.
 
-Projeto independente da Epic Games.
+Projeto independente da Epic Games, da GOG e da itch.io.
 
 ## Configuração do login
 
@@ -20,6 +21,9 @@ No Linux, o caminho padrão é `~/.config/epic-rs/oauth.json`. No Windows, é
 
 Substitua os valores de exemplo localmente. Guarde o arquivo na sua conta de usuário e mantenha-o
 fora do repositório. No Linux, use `chmod 600 ~/.config/epic-rs/oauth.json`.
+
+Para usar a GOG, crie do mesmo jeito um `gog-oauth.json` na mesma pasta. A itch.io não precisa de arquivo: em
+**Contas**, cole uma chave criada na página da sua conta. Dá para usar só essas lojas, sem conta da Epic.
 
 ## Janela
 
@@ -46,12 +50,35 @@ ser cuidadas pelo epic-rs. No terminal: `epic-rs detect [pasta]`.
 uma. Com o jogo aberto pela janela, uma notificação avisa das que saírem, com até um minuto de atraso. Elas são
 liberadas pelo próprio jogo; o epic-rs só lê. Os textos vêm no idioma que a Epic oferece, muitas vezes inglês.
 
+**Plataforma e conta:** na barra lateral dá para ver só os jogos da Epic, da GOG ou da itch.io, e só os de uma
+conta. No Big Picture, é o botão X (ou Tab) na biblioteca.
+
 **Favoritos e coleções** ficam só neste computador. O tempo de jogo soma o que a Epic registrou em todas as contas
 com o que foi jogado pelo epic-rs.
 
 **Loja** tem vitrine própria: grátis da semana, mais vendidos, lançamentos, busca com gênero, preço e promoção, e uma
 página para cada jogo, com fotos, descrição, requisitos, idioma, edições e complementos. Os preços são em reais. Comprar
 e resgatar abre a página da Epic numa janela já conectada à conta escolhida; ao fechar, a biblioteca se atualiza.
+
+**Amigos** mostra quem está online na Epic e o que joga, as conversas e os pedidos de amizade, sem abrir o launcher
+oficial. Você só aparece conectado para os outros se ligar a opção no fim da lista.
+
+**Partes do jogo.** Nos poucos jogos que se dividem em pacotes opcionais, como o Fortnite, o epic-rs pergunta quais
+baixar. Depois dá para mudar na página do jogo ou com `epic-rs parts`.
+
+**Componentes do Windows.** Se um jogo não abrir, o botão **Componentes** instala o que ele pede, como o Visual C++,
+no ambiente dele. As correções que o `umu` tem para cada jogo da Epic e da GOG são usadas sozinhas.
+
+**Big Picture** usa o programa inteiro pelo controle ou pelas setas: biblioteca, loja, amigos, downloads e ajustes.
+
+**Aparência.** Em **Ajustes** dá para escolher um tema, trocar as cores e guardar os próprios temas.
+
+## GOG e itch.io
+
+- **GOG:** os complementos comprados vêm junto com o jogo, e as conquistas aparecem na página dele. Só os jogos no
+  formato atual da GOG são baixados. Os saves na nuvem da GOG ainda não são sincronizados.
+- **itch.io:** aparecem os jogos comprados ou resgatados na conta. Jogos nativos de Linux abrem sem Proton. Os
+  pacotes precisam ser `.zip`, `.tar.gz` ou um executável; `.7z` e `.rar` ainda não são aceitos.
 
 ## AppImage no Linux
 
@@ -86,6 +113,8 @@ cargo run -- install <jogo> --dir <pasta>  # instala ou continua; a pasta fica l
 cargo run -- launch <jogo>            # abre o jogo (--choose troca a conta ou o Proton)
 cargo run -- cancel <jogo>            # desiste de um download interrompido e apaga o que baixou
 cargo run -- achievements <jogo>      # conquistas do jogo; aceita --account
+cargo run -- parts <jogo>             # troca as partes opcionais instaladas
+cargo run -- components <jogo>        # instala o Visual C++ e outros que o jogo pede
 cargo run -- uninstall <jogo>         # apaga o jogo; com --saves, também os saves deste PC
 cargo run -- update                   # atualiza todos os instalados (--check só mostra)
 cargo run -- verify <jogo>            # confere os arquivos

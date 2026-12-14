@@ -18,7 +18,7 @@ use crate::{
         catalog::{self, CatalogItem},
         http_client, library,
     },
-    storage,
+    gog, itch, storage,
 };
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +41,11 @@ pub struct GameEntry {
     /// Nos complementos, o código do jogo no catálogo.
     #[serde(default)]
     pub addon_of: Option<String>,
+}
+
+/// Se o código de uma conta ou de um jogo é da Epic, e não de outra loja.
+pub fn is_epic(id: &str) -> bool {
+    !gog::is_gog(id) && !itch::is_itch(id)
 }
 
 /// Última lista guardada. Vazia se não houver ou estiver ilegível.
@@ -102,8 +107,54 @@ pub async fn fetch_all(
     Ok((libraries, failures))
 }
 
-/// Junta a biblioteca de todas as contas numa lista só, com os nomes dos jogos.
-pub async fn sync_all(accounts: &Accounts) -> Result<SyncResult> {
+/// A biblioteca de todas as contas, de todas as lojas. `known` é a última lista.
+pub async fn sync_all(accounts: &Accounts, known: &[GameEntry]) -> Result<SyncResult> {
+    // Uma loja fora do ar não pode esconder os jogos da outra.
+    let (epic, gog, itch) = tokio::join!(
+        sync_epic(accounts),
+        sync_gog(accounts, known),
+        sync_itch(accounts)
+    );
+    let mut result = epic?;
+    for other in [gog?, itch?] {
+        result.games.extend(other.games);
+        result.failures.extend(other.failures);
+    }
+    result.games.sort_by_key(|game| game.title.to_lowercase());
+    Ok(result)
+}
+
+async fn sync_itch(accounts: &Accounts) -> Result<SyncResult> {
+    let accounts = accounts.itch();
+    let (mut owned, mut failures) = (Vec::new(), Vec::new());
+    for id in accounts.ids()? {
+        match accounts.library(&id).await {
+            Ok(games) => owned.push((id, games)),
+            Err(error) => failures.push((id, format!("{error:#}"))),
+        }
+    }
+    Ok(SyncResult {
+        games: itch::api::entries(owned),
+        failures,
+    })
+}
+
+async fn sync_gog(accounts: &Accounts, known: &[GameEntry]) -> Result<SyncResult> {
+    let accounts = accounts.gog();
+    let (mut owned, mut failures) = (Vec::new(), Vec::new());
+    for id in accounts.ids()? {
+        match accounts.library(&id).await {
+            Ok(games) => owned.push((id, games)),
+            Err(error) => failures.push((id, format!("{error:#}"))),
+        }
+    }
+    let http = http_client()?;
+    let games = gog::library::entries(&http, gog::library::API_URL, owned, known).await;
+    Ok(SyncResult { games, failures })
+}
+
+/// Junta a biblioteca das contas da Epic numa lista só, com os nomes dos jogos.
+async fn sync_epic(accounts: &Accounts) -> Result<SyncResult> {
     let http = http_client()?;
     let (all_items, failures) = fetch_all(&http, accounts).await?;
 

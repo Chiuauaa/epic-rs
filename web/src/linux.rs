@@ -7,9 +7,10 @@ use webkit2gtk::{
     WebResourceExt, WebView, WebViewExt, gio::Cancellable, glib::Propagation,
 };
 
-use super::{DONE, is_page};
+use super::{Target, is_page};
 
-pub fn show(login: bool, address: &str) -> ExitCode {
+pub fn show(target: &Target, address: &str) -> ExitCode {
+    let login = target.done.is_some();
     if gtk::init().is_err() {
         eprintln!("não consegui abrir uma janela");
         return ExitCode::FAILURE;
@@ -22,12 +23,12 @@ pub fn show(login: bool, address: &str) -> ExitCode {
         settings.set_javascript_can_open_windows_automatically(true);
     }
     let size = if login { (560, 820) } else { (1240, 800) };
-    let window = window_for(&view, size);
+    let window = window_for(&view, size, target.name);
     window.connect_destroy(|_| gtk::main_quit());
 
     let finished = Rc::new(Cell::new(false));
-    if login {
-        watch_for_code(&view, &finished);
+    if let Some(done) = target.done {
+        watch_for_code(&view, &finished, done, target.in_address);
     }
     view.load_uri(address);
     window.show_all();
@@ -42,7 +43,7 @@ pub fn show(login: bool, address: &str) -> ExitCode {
 
 /// Janela com botão de voltar e o site atual no título, para a pessoa saber onde
 /// está digitando a senha ou o cartão.
-fn window_for(view: &WebView, (width, height): (i32, i32)) -> gtk::Window {
+fn window_for(view: &WebView, (width, height): (i32, i32), name: &'static str) -> gtk::Window {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
     let screen = gtk::gdk::Display::default()
         .and_then(|display| display.monitor(0))
@@ -54,7 +55,7 @@ fn window_for(view: &WebView, (width, height): (i32, i32)) -> gtk::Window {
     window.set_position(gtk::WindowPosition::Center);
     let bar = gtk::HeaderBar::new();
     bar.set_show_close_button(true);
-    bar.set_title(Some("Epic Games"));
+    bar.set_title(Some(name));
     let back = gtk::Button::from_icon_name(Some("go-previous-symbolic"), gtk::IconSize::Button);
     back.set_tooltip_text(Some("Voltar"));
     back.set_sensitive(false);
@@ -70,9 +71,9 @@ fn window_for(view: &WebView, (width, height): (i32, i32)) -> gtk::Window {
         back.set_sensitive(view.can_go_back());
     });
     // Google, Xbox e o pagamento abrem outra janela.
-    view.connect_create(|parent, _| {
+    view.connect_create(move |parent, _| {
         let view = WebView::with_related_view(parent);
-        let window = window_for(&view, (560, 720));
+        let window = window_for(&view, (560, 720), name);
         let opened = window.clone();
         view.connect_ready_to_show(move |_| opened.show_all());
         view.connect_close(move |_| window.close());
@@ -103,12 +104,16 @@ fn window_for(view: &WebView, (width, height): (i32, i32)) -> gtk::Window {
     window
 }
 
-fn watch_for_code(view: &WebView, finished: &Rc<Cell<bool>>) {
+fn watch_for_code(view: &WebView, finished: &Rc<Cell<bool>>, done: &'static str, in_address: bool) {
     let finished = Rc::clone(finished);
     view.connect_load_changed(move |view, event| {
         let here = view.uri().unwrap_or_default();
-        if event != LoadEvent::Finished || !here.starts_with(DONE) {
+        if event != LoadEvent::Finished || !here.starts_with(done) {
             return;
+        }
+        if in_address {
+            finished.set(std::io::stdout().write_all(here.as_bytes()).is_ok());
+            return gtk::main_quit();
         }
         let Some(resource) = view.main_resource() else {
             return;

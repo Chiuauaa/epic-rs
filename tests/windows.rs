@@ -135,7 +135,10 @@ async fn opens_waits_for_the_children_and_opens_once() {
     args.extend(["--ignored", "--exact", "slow_child"].map(Into::into));
     let exe = PathBuf::from(std::env::var_os("ComSpec").unwrap());
     let log = root.path().join("log");
-    prefix.run(root.path(), &log, &exe, &args).await.unwrap();
+    prefix
+        .run(Some(root.path()), &log, &exe, &args, None)
+        .await
+        .unwrap();
     assert!(mark().exists(), "voltou antes de tudo fechar");
 
     drop(prefix);

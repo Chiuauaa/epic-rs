@@ -8,8 +8,9 @@ use reqwest::Client;
 use tracing::debug;
 
 use super::limit::SPEED;
+use crate::gog::release::SLOT;
 use crate::i18n::tr;
-use crate::manifest::{Chunk, sha1};
+use crate::manifest::{Chunk, FileHash, Store};
 
 const MAGIC: [u8; 4] = 0xB1FE_3AA2_u32.to_le_bytes();
 const COMPRESSED: u8 = 1;
@@ -30,9 +31,15 @@ pub fn path(manifest_version: u32, chunk: &Chunk) -> Result<String> {
     ))
 }
 
+/// O mesmo na GOG, onde o nome é o MD5 do conteúdo comprimido.
+pub fn gog_path(chunk: &Chunk) -> String {
+    crate::gog::build::folded(&chunk.guid.to_string().to_lowercase())
+}
+
 /// Baixa e abre um chunk, alternando entre os servidores quando um falha.
 pub async fn fetch(
     http: &Client,
+    store: Store,
     servers: &[String],
     path: &str,
     chunk: &Chunk,
@@ -42,7 +49,7 @@ pub async fn fetch(
     let mut attempt = 0;
     loop {
         let server = &servers[attempt as usize % servers.len()];
-        let error = match try_fetch(http, &format!("{server}/{path}"), chunk).await {
+        let error = match try_fetch(http, store, &address(server, path), chunk).await {
             Ok(data) => return Ok(data),
             Err(error) => error,
         };
@@ -55,7 +62,16 @@ pub async fn fetch(
     }
 }
 
-async fn try_fetch(http: &Client, url: &str, chunk: &Chunk) -> Result<Vec<u8>> {
+/// Na GOG a assinatura pode vir depois do caminho, e o servidor traz o lugar dele.
+fn address(server: &str, path: &str) -> String {
+    if server.contains(SLOT) {
+        server.replace(SLOT, path)
+    } else {
+        format!("{server}/{path}")
+    }
+}
+
+async fn try_fetch(http: &Client, store: Store, url: &str, chunk: &Chunk) -> Result<Vec<u8>> {
     let bytes = async {
         let mut response = http.get(url).send().await?.error_for_status()?;
         let mut bytes = Vec::new();
@@ -69,7 +85,30 @@ async fn try_fetch(http: &Client, url: &str, chunk: &Chunk) -> Result<Vec<u8>> {
     .map_err(reqwest::Error::without_url)?;
     let chunk = chunk.clone();
     // Descomprimir e conferir ocupa a CPU; não pode travar as outras conexões.
-    tokio::task::spawn_blocking(move || open(&bytes, &chunk)).await?
+    tokio::task::spawn_blocking(move || match store {
+        Store::Epic => open(&bytes, &chunk),
+        Store::Gog => open_gog(&bytes, &chunk),
+        Store::Package => bail!(tr!("o pacote mudou durante a instalação; tente de novo")),
+    })
+    .await?
+}
+
+/// Na GOG o pedaço é só o conteúdo comprimido, sem cabeçalho.
+pub fn open_gog(bytes: &[u8], chunk: &Chunk) -> Result<Vec<u8>> {
+    let hash = chunk.hash.context(tr!("chunk corrompido"))?;
+    let data = inflate(bytes, chunk.window_size)?;
+    ensure!(hash.matches(&data), tr!("chunk corrompido"));
+    Ok(data)
+}
+
+/// Descomprime até um byte além do esperado, o que basta para notar o excesso.
+fn inflate(bytes: &[u8], window_size: u32) -> Result<Vec<u8>> {
+    let mut data = Vec::with_capacity(window_size.min(1 << 20) as usize);
+    ZlibDecoder::new(bytes)
+        .take(u64::from(window_size) + 1)
+        .read_to_end(&mut data)
+        .context(tr!("não consegui descomprimir o chunk"))?;
+    Ok(data)
 }
 
 /// Confere e descomprime o conteúdo de um chunk.
@@ -93,12 +132,7 @@ pub fn open(bytes: &[u8], chunk: &Chunk) -> Result<Vec<u8>> {
     ensure!(stored.len() == stored_size, tr!("chunk com tamanho errado"));
 
     let data = if storage & COMPRESSED != 0 {
-        let mut data = Vec::with_capacity(chunk.window_size.min(1 << 20) as usize);
-        ZlibDecoder::new(stored)
-            .take(u64::from(chunk.window_size) + 1)
-            .read_to_end(&mut data)
-            .context(tr!("não consegui descomprimir o chunk"))?;
-        data
+        inflate(stored, chunk.window_size)?
     } else {
         stored.to_vec()
     };
@@ -108,15 +142,15 @@ pub fn open(bytes: &[u8], chunk: &Chunk) -> Result<Vec<u8>> {
     );
 
     // Manifests antigos não trazem o SHA-1; nesse caso vale o do próprio chunk.
-    let expected = match chunk.sha1 {
+    let expected = match chunk.hash {
         Some(hash) => Some(hash),
         None if version >= 2 && field(61, 1)?[0] & HAS_SHA1 != 0 => {
-            Some(field(41, 20)?.try_into()?)
+            Some(FileHash::Sha1(field(41, 20)?.try_into()?))
         }
         None => None,
     };
     if let Some(expected) = expected {
-        ensure!(sha1(&data) == expected, tr!("chunk corrompido"));
+        ensure!(expected.matches(&data), tr!("chunk corrompido"));
     }
     Ok(data)
 }

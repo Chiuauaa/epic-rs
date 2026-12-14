@@ -6,6 +6,8 @@ set -eu
 cd "$(dirname "$0")"
 out="$(realpath -m "${1:-target/windows}")"
 target=x86_64-pc-windows-gnu
+# Sem isto, o programa levaria o caminho da pasta pessoal de quem compila.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/compilacao"
 nice cargo build --locked --release --workspace --target "$target"
 built="${CARGO_TARGET_DIR:-target}/$target/release"
 rm -rf "$out/epic-rs" "$out/epic-rs-windows-x64.zip"

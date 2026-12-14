@@ -137,12 +137,15 @@ impl Prefix {
     /// Abre o jogo e espera ele fechar, com tudo o que ele tiver aberto.
     pub async fn run(
         &self,
-        _: &Path,
+        _: Option<&Path>,
         log: &Path,
         exe: &Path,
         args: &[OsString],
+        folder: Option<&Path>,
     ) -> Result<ExitStatus> {
-        let folder = exe.parent().context(tr!("executável sem pasta"))?;
+        let folder = folder
+            .or(exe.parent())
+            .context(tr!("executável sem pasta"))?;
         let output = sys::private_options()
             .create(true)
             .append(true)

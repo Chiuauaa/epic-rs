@@ -1,5 +1,6 @@
 //! Abre um jogo instalado, com a conta escolhida.
 pub mod proton;
+pub mod umu;
 
 #[cfg(unix)]
 #[path = "proton_home.rs"]
@@ -15,6 +16,7 @@ pub use home::{Home, Prefix, remove_homes};
 use std::{
     ffi::OsString,
     fs::{self, File, OpenOptions, TryLockError},
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -72,7 +74,7 @@ pub fn arguments(
 
 /// Separa por espaços, respeitando aspas duplas. A barra invertida é comum em
 /// caminhos do Windows e não escapa nada.
-fn split_command(text: &str) -> Result<Vec<String>> {
+pub fn split_command(text: &str) -> Result<Vec<String>> {
     let mut args = Vec::new();
     let mut current: Option<String> = None;
     let mut quoted = false;
@@ -98,7 +100,20 @@ pub fn executable(game: &Installed) -> Result<PathBuf> {
         !wanted.is_empty(),
         tr!("{} não tem um executável para abrir", game.title)
     );
-    let mut path = game.path.clone();
+    inside(&game.path, &wanted)
+}
+
+/// Feito para o Windows? No próprio Windows, tudo é.
+pub fn is_windows_program(exe: &Path) -> Result<bool> {
+    let mut start = [0; 2];
+    let read = File::open(exe).and_then(|mut file| file.read_exact(&mut start));
+    read.with_context(|| tr!("não consegui ler {}", exe.display()))?;
+    Ok(cfg!(windows) || start == *b"MZ")
+}
+
+/// Acha `wanted`, separado por `/`, dentro da pasta do jogo.
+pub fn inside(root: &Path, wanted: &str) -> Result<PathBuf> {
+    let mut path = root.to_owned();
     for part in wanted.split('/').filter(|part| !part.is_empty()) {
         ensure!(part != "..", tr!("executável fora da pasta do jogo"));
         let exact = path.join(part);
@@ -113,7 +128,7 @@ pub fn executable(game: &Installed) -> Result<PathBuf> {
                 .find(|entry| {
                     entry.file_name().to_string_lossy().to_lowercase() == part.to_lowercase()
                 })
-                .with_context(|| tr!("não achei {wanted} em {}", game.path.display()))?
+                .with_context(|| tr!("não achei {wanted} em {}", root.display()))?
                 .path()
         };
     }

@@ -3,8 +3,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod big;
 mod covers;
 mod desktop;
+mod gamepad;
 mod queue;
 mod single;
 mod state;
@@ -121,6 +123,8 @@ mod script {
                         .set_offset(-value.parse().unwrap_or(0.0)),
                     "favorite" => window.invoke_toggle_favorite(value.into()),
                     "group" => window.invoke_pick_group(number),
+                    "platform" => window.invoke_pick_platform(number),
+                    "account" => window.invoke_pick_account(number),
                     "sort" => window.invoke_pick_sort(number),
                     "collect" => {
                         let (id, name) = value.split_once(' ').unwrap_or_default();

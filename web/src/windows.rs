@@ -15,7 +15,7 @@ use tao::{
 };
 use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebViewBuilder};
 
-use super::{DONE, is_page};
+use super::{Target, is_page};
 
 enum Message {
     /// Uma página terminou de carregar.
@@ -27,7 +27,8 @@ enum Message {
 /// O navegador mostra a resposta, que é um JSON, dentro de um `pre`.
 const READ: &str = "(document.querySelector('pre') ?? document.body).innerText";
 
-pub fn show(login: bool, address: &str) -> ExitCode {
+pub fn show(target: &Target, address: &str) -> ExitCode {
+    let login = target.done.is_some();
     // Sem nada guardado: cada janela é de uma conta só, sem misturar. A pasta é
     // apagada no fim.
     let Ok(folder) = tempfile::Builder::new().prefix("epic-rs-web-").tempdir() else {
@@ -45,7 +46,7 @@ pub fn show(login: bool, address: &str) -> ExitCode {
     });
     let (width, height) = screen.unwrap_or((size.width, size.height));
     let window = WindowBuilder::new()
-        .with_title("Epic Games")
+        .with_title(target.name)
         .with_inner_size(LogicalSize::new(
             size.width.min(width),
             size.height.min(height),
@@ -106,8 +107,12 @@ pub fn show(login: bool, address: &str) -> ExitCode {
                 // O site no título, para a pessoa saber onde está digitando a senha
                 // ou o cartão.
                 let site = address.split('/').nth(2).unwrap_or_default();
-                window.set_title(&format!("{site} — Epic Games"));
-                if login && address.starts_with(DONE) {
+                window.set_title(&format!("{site} — {}", target.name));
+                if target.done.is_some_and(|done| address.starts_with(done)) {
+                    if target.in_address {
+                        let _ = answer.send_event(Message::Answer(address));
+                        return;
+                    }
                     let answer = answer.clone();
                     let _ = view.evaluate_script_with_callback(READ, move |text| {
                         let _ = answer.send_event(Message::Answer(text));

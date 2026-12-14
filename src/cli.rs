@@ -83,6 +83,16 @@ pub enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Escolhe quais partes opcionais de um jogo instalado ficam no disco
+    Parts {
+        /// Nome do jogo, um trecho dele ou o código
+        game: String,
+    },
+    /// Instala os componentes do Windows que um jogo pede, como o Visual C++
+    Components {
+        /// Nome do jogo, um trecho dele ou o código
+        game: String,
+    },
     /// Mostra as conquistas de um jogo
     Achievements {
         /// Nome do jogo, um trecho dele ou o código

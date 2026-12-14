@@ -1,21 +1,11 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons, Label, Heading, Caption, FlatButton, ButtonKind, Chip, Bar, Field, Picker, Scroll, Switch } from "theme.slint";
 import { Shop, ShopPage, OfferPage } from "shop.slint";
-export { Shop }
-
-export struct GameItem {
-    id: string,
-    title: string,
-    // Linha que só separa grupos da lista.
-    header: bool,
-    favorite: bool,
-    cover: image,
-    has-cover: bool,
-    installed: bool,
-    badge: string,
-    downloading: bool,
-    progress: float,
-}
+import { Appearance, ColorField } from "appearance.slint";
+import { GameItem, Detail } from "types.slint";
+import { Friends, FriendsPage, PersonItem, MessageItem } from "friends.slint";
+import { BigPicture, BigRow, BigScreen, Pointer } from "big.slint";
+export { Friends, PersonItem, MessageItem, Shop, Theme, Appearance, BigPicture, BigRow, GameItem, Detail }
 
 export struct AchievementItem {
     title: string,
@@ -35,33 +25,6 @@ export struct AddonItem {
     enabled: bool,
     installed: bool,
     can-cancel: bool,
-}
-
-export struct Detail {
-    id: string,
-    title: string,
-    banner: image,
-    has-banner: bool,
-    button: string,
-    button-enabled: bool,
-    button-play: bool,
-    play-anyway: bool,
-    installed: bool,
-    official: bool,
-    can-maintain: bool,
-    can-move: bool,
-    status: string,
-    version: string,
-    size: string,
-    folder: string,
-    saves: string,
-    favorite: bool,
-    time: string,
-    collections: string,
-    has-collections: bool,
-    has-progress: bool,
-    can-cancel: bool,
-    progress: float,
 }
 
 export struct Hero {
@@ -88,7 +51,7 @@ export struct DownloadItem {
     blocked: bool,
 }
 
-export struct AccountItem { id: string, name: string, initial: string, is-default: bool, games: string }
+export struct AccountItem { id: string, name: string, initial: string, is-default: bool, is-epic: bool, games: string }
 
 component Tab inherits Rectangle {
     in property <string> text;
@@ -116,7 +79,7 @@ component Cover inherits Rectangle {
     accessible-role: button;
     accessible-label: game.title;
     accessible-action-default => { root.clicked(); }
-    border-radius: 8px;
+    border-radius: Theme.large;
     background: Theme.raised;
     clip: true;
     if game.has-cover: Image {
@@ -139,7 +102,7 @@ component Cover inherits Rectangle {
     if game.badge != "" || touch.has-hover: Rectangle {
         y: parent.height - self.height;
         height: 64px;
-        background: @linear-gradient(180deg, #0e101400 0%, #0e1014f2 60%);
+        background: @linear-gradient(180deg, Theme.base.with-alpha(0%) 0%, Theme.base.with-alpha(95%) 60%);
         Label {
             x: 10px;
             y: root.game.downloading ? 24px : 32px;
@@ -154,13 +117,13 @@ component Cover inherits Rectangle {
     if game.installed && game.badge == "": Rectangle {
         x: parent.width - 18px; y: 10px;
         width: 8px; height: 8px;
-        border-radius: 4px;
+        border-radius: Theme.small;
         background: Theme.good;
         border-width: 1px;
-        border-color: #0e101480;
+        border-color: Theme.base.with-alpha(50%);
     }
     Rectangle {
-        border-radius: 8px;
+        border-radius: Theme.large;
         border-width: touch.has-hover ? 2px : 0px;
         border-color: Theme.text;
     }
@@ -215,7 +178,7 @@ component Setting inherits HorizontalLayout {
 
 component Section inherits Rectangle {
     background: Theme.panel;
-    border-radius: 8px;
+    border-radius: Theme.large;
 }
 
 export component App inherits Window {
@@ -251,8 +214,10 @@ export component App inherits Window {
     in property <string> question;
     in property <[string]> options;
     in property <int> suggested;
-    // 0 = grade, 1 = jogo, 2 = downloads, 3 = contas, 4 = loja, 5 = ajustes, 6 = jogo na loja
+    // 0 = grade, 1 = jogo, 2 = downloads, 3 = contas, 4 = loja, 5 = ajustes, 6 = jogo na loja,
+    // 7 = amigos
     in-out property <int> page;
+    changed page => { if (root.page == 7) { Friends.shown(); } }
     in property <bool> adding;
     in-out property <string> code;
     in property <string> login-url;
@@ -263,6 +228,14 @@ export component App inherits Window {
     in property <[string]> groups: [@tr("Todos os jogos")];
     in property <int> group-index;
     in property <int> sort-index;
+    in property <[string]> platforms;
+    in property <int> platform-index;
+    /// Nenhuma conta da loja escolhida.
+    in property <bool> platform-empty;
+    in property <[string]> account-names;
+    in property <int> account-index;
+    callback pick-platform(int);
+    callback pick-account(int);
     callback pick-group(int);
     callback pick-sort(int);
     callback toggle-favorite(string);
@@ -276,6 +249,8 @@ export component App inherits Window {
     in property <[AddonItem]> addons;
     callback repair(string);
     callback uninstall(string);
+    callback choose-parts(string);
+    callback install-components(string);
     callback check-saves(string);
     callback open-folder(string);
     callback choose-folder;
@@ -302,14 +277,18 @@ export component App inherits Window {
     in property <int> hour-from;
     in property <int> hour-until;
     callback set-auto-update(bool);
+    in property <string> new-version;
+    callback get-new-version;
     callback set-pause-while-playing(bool);
     callback set-speed(int);
     callback set-parallel(int);
     callback set-hours(int, int);
-    property <[string]> hours: ["0h", "1h", "2h", "3h", "4h", "5h", "6h", "7h", "8h", "9h", "10h", "11h", "12h", "13h", "14h", "15h", "16h", "17h", "18h", "19h", "20h", "21h", "22h", "23h"];
+    out property <[string]> hours: ["0h", "1h", "2h", "3h", "4h", "5h", "6h", "7h", "8h", "9h", "10h", "11h", "12h", "13h", "14h", "15h", "16h", "17h", "18h", "19h", "20h", "21h", "22h", "23h"];
 
     // Sem nenhuma conta, a tela de entrada cobre o resto.
     in property <bool> signed-out;
+    // Quem não tem conta da Epic entra nas outras lojas pela página de contas.
+    property <bool> other-stores;
     property <bool> use-browser;
     callback search(string, bool);
     callback detect;
@@ -317,6 +296,9 @@ export component App inherits Window {
     callback answer(int);
     callback dismiss;
     callback login;
+    callback login-gog;
+    callback open-itch-keys;
+    callback login-itch(string);
     callback copied;
     callback submit-code(string);
     callback make-default(string);
@@ -326,7 +308,7 @@ export component App inherits Window {
     property <bool> narrow: root.width < 940px;
     property <length> side: clamp(root.width * 0.18, 244px, 320px);
     property <length> gutter: clamp(root.width * 0.022, 16px, 48px);
-    property <length> cover-width: clamp(root.width * 0.115, 128px, 250px);
+    property <length> cover-width: clamp(root.width * 0.115, 128px, 250px) * Theme.covers;
 
     forward-focus: field;
     function copy-login-url() {
@@ -340,6 +322,14 @@ export component App inherits Window {
     }
 
     link := TextInput { visible: false; width: 0px; height: 0px; read-only: true; text: root.login-url; }
+
+    if Appearance.has-backdrop: Image {
+        width: root.width;
+        height: root.height;
+        source: Appearance.backdrop;
+        image-fit: cover;
+        opacity: Appearance.strength;
+    }
 
     // Posição fixa: o conteúdo segue a janela, e não o contrário.
     VerticalLayout {
@@ -357,10 +347,12 @@ export component App inherits Window {
                 if !root.narrow: Label { text: "epic-rs"; color: Theme.dim; font-size: 14px; font-weight: 700; width: 76px; }
                 Tab { text: @tr("Biblioteca"); active: root.page <= 1; clicked => { root.page = 0; } }
                 Tab { text: @tr("Loja"); active: root.page == 4 || root.page == 6; clicked => { root.page = 4; } }
+                Tab { text: Friends.unread + Friends.requests > 0 ? @tr("Amigos ({})", Friends.unread + Friends.requests) : @tr("Amigos"); active: root.page == 7; clicked => { root.page = 7; } }
                 Tab { text: root.downloads.length > 0 ? @tr("Downloads ({})", root.downloads.length) : @tr("Downloads"); active: root.page == 2; clicked => { root.page = 2; } }
                 if !root.narrow: Tab { text: @tr("Contas"); active: root.page == 3; clicked => { root.page = 3; } }
                 Tab { text: @tr("Ajustes"); active: root.page == 5; clicked => { root.page = 5; } }
                 Rectangle { horizontal-stretch: 1; }
+                if !root.narrow: VerticalLayout { alignment: center; FlatButton { kind: ghost; text: @tr("Big Picture"); clicked => { BigPicture.enter(); } } }
                 VerticalLayout { alignment: center; FlatButton { kind: ghost; icon: Icons.users; text: root.account-summary; clicked => { root.page = 3; } } }
                 VerticalLayout { alignment: center; FlatButton { icon: Icons.refresh; text: root.narrow ? "" : root.loading ? @tr("Atualizando…") : @tr("Atualizar lista"); enabled: !root.loading; clicked => { root.refresh(); } } }
             }
@@ -382,12 +374,14 @@ export component App inherits Window {
                         Chip { text: root.total; active: !root.only-installed; clicked => { root.search(field.text, false); } }
                         Chip { text: root.total-installed; active: root.only-installed; clicked => { root.search(field.text, true); } }
                     }
+                    Picker { width: root.side - 24px; options: root.platforms; index: root.platform-index; picked(i) => { root.pick-platform(i); root.page = 0; } }
+                    if root.account-names.length > 2: Picker { width: root.side - 24px; options: root.account-names; index: root.account-index; picked(i) => { root.pick-account(i); root.page = 0; } }
                     ListView {
                         vertical-stretch: 1;
                         for game in root.list: Rectangle {
                             property <bool> selected: root.page == 1 && root.detail.id == game.id;
                             height: 34px;
-                            border-radius: 6px;
+                            border-radius: Theme.radius;
                             background: game.header ? transparent : self.selected ? Theme.hover : row.has-hover ? Theme.raised : transparent;
                             accessible-role: button;
                             accessible-label: game.title;
@@ -401,7 +395,7 @@ export component App inherits Window {
                                     alignment: center;
                                     Rectangle {
                                         width: 24px; height: 24px;
-                                        border-radius: 4px;
+                                        border-radius: Theme.small;
                                         clip: true;
                                         background: Theme.raised;
                                         if game.has-cover: Image { source: game.cover; width: 100%; height: 100%; image-fit: cover; opacity: game.installed ? 1 : 0.5; }
@@ -455,8 +449,8 @@ export component App inherits Window {
                             source: root.hero.banner;
                             image-fit: cover;
                         }
-                        Rectangle { background: @linear-gradient(90deg, #0e1014 25%, #0e1014b0 50%, #0e101400 85%); }
-                        Rectangle { background: @linear-gradient(180deg, #0e101400 70%, #0e1014 100%); }
+                        Rectangle { background: @linear-gradient(90deg, Theme.base 25%, Theme.base.with-alpha(69%) 50%, Theme.base.with-alpha(0%) 85%); }
+                        Rectangle { background: @linear-gradient(180deg, Theme.base.with-alpha(0%) 70%, Theme.base 100%); }
                         VerticalLayout {
                             x: root.gutter;
                             width: min(parent.width - root.gutter * 2, 560px);
@@ -490,7 +484,7 @@ export component App inherits Window {
                         color: Theme.dim;
                         font-size: 15px;
                         wrap: word-wrap;
-                        text: root.loading ? @tr("Buscando seus jogos…") : root.accounts.length == 0 ? @tr("Conecte uma conta da Epic na aba Contas.") : root.group-index == 1 ? @tr("Nenhum favorito ainda. Abra um jogo e clique na estrela.") : @tr("Nenhum jogo encontrado.");
+                        text: root.loading ? @tr("Buscando seus jogos…") : root.accounts.length == 0 ? @tr("Conecte uma conta na aba Contas.") : root.platform-empty ? @tr("Nenhuma conta desta plataforma. Entre pela aba Contas.") : root.group-index == 1 ? @tr("Nenhum favorito ainda. Abra um jogo e clique na estrela.") : @tr("Nenhum jogo encontrado.");
                     }
                 }
 
@@ -505,7 +499,7 @@ export component App inherits Window {
                             background: Theme.panel;
                             clip: true;
                             if root.detail.has-banner: Image { source: root.detail.banner; width: 100%; height: 100%; image-fit: cover; }
-                            Rectangle { background: @linear-gradient(180deg, #0e101400 35%, #0e1014 100%); }
+                            Rectangle { background: @linear-gradient(180deg, Theme.base.with-alpha(0%) 35%, Theme.base 100%); }
                             Text {
                                 x: root.gutter;
                                 y: parent.height - self.height - 12px;
@@ -527,7 +521,7 @@ export component App inherits Window {
                                 large: true;
                                 kind: primary;
                                 text: root.detail.button;
-                                icon: root.detail.button-play ? Icons.play : root.detail.has-progress ? Icons.pause : Icons.download;
+                                icon: root.detail.button-play || root.detail.paused ? Icons.play : root.detail.has-progress ? Icons.pause : Icons.download;
                                 enabled: root.detail.button-enabled;
                                 clicked => { root.main-action(root.detail.id); }
                             }
@@ -603,7 +597,11 @@ export component App inherits Window {
                                     if root.detail.installed: Fact { name: @tr("Saves na nuvem"); value: root.detail.saves;
                                         FlatButton { text: @tr("Conferir"); clicked => { root.check-saves(root.detail.id); } }
                                     }
+                                    if root.detail.has-components && !root.detail.official: Fact { name: @tr("Componentes"); value: @tr("O Visual C++ e outros que o jogo pede. Instale se ele não abrir.");
+                                        FlatButton { text: @tr("Instalar"); enabled: root.detail.can-maintain; clicked => { root.install-components(root.detail.id); } }
+                                    }
                                     if root.detail.installed && !root.detail.official: Fact { name: @tr("Arquivos"); value: @tr("Confere tudo e baixa de novo o que estiver errado.");
+                                        if root.detail.has-parts: FlatButton { text: @tr("Escolher as partes"); enabled: root.detail.can-maintain; clicked => { root.choose-parts(root.detail.id); } }
                                         FlatButton { text: @tr("Verificar e reparar"); enabled: root.detail.can-maintain; clicked => { root.repair(root.detail.id); } }
                                         FlatButton { text: @tr("Desinstalar"); enabled: root.detail.can-maintain; clicked => { root.uninstall(root.detail.id); } }
                                     }
@@ -632,7 +630,7 @@ export component App inherits Window {
                                         spacing: 12px;
                                         Rectangle {
                                             width: 48px;
-                                            border-radius: 6px;
+                                            border-radius: Theme.radius;
                                             clip: true;
                                             background: Theme.raised;
                                             if item.has-icon: Image { width: 100%; height: 100%; source: item.icon; image-fit: cover; opacity: item.unlocked ? 1 : 0.45; }
@@ -669,7 +667,7 @@ export component App inherits Window {
                             HorizontalLayout {
                                 padding: 12px;
                                 spacing: 16px;
-                                Rectangle { width: 48px; border-radius: 4px; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: item.cover; image-fit: cover; } }
+                                Rectangle { width: 48px; border-radius: Theme.small; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: item.cover; image-fit: cover; } }
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     alignment: center;
@@ -698,6 +696,8 @@ export component App inherits Window {
                     open-offer(id) => { Shop.open(id); root.page = 6; }
                 }
                 if root.page == 6: OfferPage { gutter: root.gutter; open-game(id) => { root.open(id); } }
+
+                if root.page == 7: FriendsPage { width: 100%; height: 100%; gutter: root.gutter; narrow: root.narrow; }
 
                 if root.page == 5: Scroll {
                     content: settings-body.preferred-height;
@@ -741,6 +741,11 @@ export component App inherits Window {
                         } }
                         Label { text: @tr("Programa"); font-size: 17px; font-weight: 600; }
                         Section { VerticalLayout {
+                            if root.new-version != "": Setting {
+                                name: @tr("Versão nova do epic-rs");
+                                about: @tr("A {} já saiu. O botão abre a página para baixar.", root.new-version);
+                                FlatButton { kind: ButtonKind.primary; text: @tr("Baixar"); clicked => { root.get-new-version(); } }
+                            }
                             Setting {
                                 name: @tr("Idioma");
                                 about: @tr("Vale também para a loja e para os jogos que seguem o idioma do launcher.");
@@ -760,6 +765,52 @@ export component App inherits Window {
                                 name: @tr("Iniciar junto com o computador");
                                 about: @tr("Abre só o ícone na bandeja.");
                                 Switch { label: @tr("Iniciar junto com o computador"); on: root.autostart; toggled(on) => { root.set-autostart(on); } }
+                            }
+                        } }
+                        Label { text: @tr("Aparência"); font-size: 17px; font-weight: 600; }
+                        Section { VerticalLayout {
+                            Setting {
+                                name: @tr("Tema");
+                                about: @tr("Mudar qualquer item abaixo cria o seu próprio tema.");
+                                Picker { width: 190px; options: Appearance.themes; index: Appearance.theme-index; picked(i) => { Appearance.pick-theme(i); } }
+                            }
+                            Setting {
+                                name: @tr("Cor de destaque");
+                                about: @tr("Botões e o que está selecionado. Escreva o código e aperte Enter.");
+                                ColorField { value: Appearance.accent; sample: Theme.accent; chosen(text) => { Appearance.set-color(0, text); } }
+                            }
+                            Setting {
+                                name: @tr("Cor do fundo");
+                                ColorField { value: Appearance.base; sample: Theme.base; chosen(text) => { Appearance.set-color(1, text); } }
+                            }
+                            Setting {
+                                name: @tr("Cor dos painéis");
+                                ColorField { value: Appearance.panel; sample: Theme.panel; chosen(text) => { Appearance.set-color(2, text); } }
+                            }
+                            Setting {
+                                name: @tr("Cor do texto");
+                                ColorField { value: Appearance.text; sample: Theme.text; chosen(text) => { Appearance.set-color(3, text); } }
+                            }
+                            Setting {
+                                name: @tr("Cantos");
+                                Picker { width: 190px; options: [@tr("Retos"), @tr("Suaves"), @tr("Redondos")]; index: Appearance.corners-index; picked(i) => { Appearance.set-corners(i); } }
+                            }
+                            Setting {
+                                name: @tr("Tamanho das capas");
+                                Picker { width: 190px; options: [@tr("Pequenas"), @tr("Normais"), @tr("Grandes"), @tr("Enormes")]; index: Appearance.covers-index; picked(i) => { Appearance.set-covers(i); } }
+                            }
+                            Setting {
+                                name: @tr("Imagem de fundo");
+                                about: @tr("Fica só neste computador, mesmo se você compartilhar o tema.");
+                                if Appearance.has-backdrop: Picker { width: 82px; options: ["15%", "25%", "40%", "60%"]; index: Appearance.strength-index; picked(i) => { Appearance.set-strength(i); } }
+                                if Appearance.has-backdrop: FlatButton { kind: ghost; text: @tr("Tirar"); clicked => { Appearance.clear-backdrop(); } }
+                                FlatButton { text: @tr("Escolher"); clicked => { Appearance.choose-backdrop(); } }
+                            }
+                            Setting {
+                                name: @tr("Compartilhar o tema");
+                                about: @tr("Salva as cores e medidas num arquivo, que outra pessoa pode abrir.");
+                                FlatButton { text: @tr("Abrir um tema"); clicked => { Appearance.import-theme(); } }
+                                FlatButton { text: @tr("Salvar o tema"); clicked => { Appearance.export-theme(); } }
                             }
                         } }
                     }
@@ -789,7 +840,7 @@ export component App inherits Window {
                                     Label { text: item.is-default ? item.games + @tr("  ·  conta padrão") : item.games; color: Theme.dim; font-size: 12px; }
                                 }
                                 VerticalLayout { alignment: center; HorizontalLayout { spacing: 8px;
-                                    if !item.is-default: FlatButton { text: @tr("Tornar padrão"); clicked => { root.make-default(item.id); } }
+                                    if !item.is-default && item.is-epic: FlatButton { text: @tr("Tornar padrão"); clicked => { root.make-default(item.id); } }
                                     FlatButton { kind: ghost; text: @tr("Sair"); clicked => { root.sign-out(item.id); } }
                                 } }
                             }
@@ -815,6 +866,29 @@ export component App inherits Window {
                                 submit(text) => { root.submit-code(text); }
                             }
                         }
+                        Section {
+                            VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+                                Label { text: "GOG"; font-size: 17px; font-weight: 600; }
+                                Text { color: Theme.dim; wrap: word-wrap; text: @tr("Abre a página da própria GOG. Os jogos aparecem junto com os da Epic. O epic-rs não vê a sua senha."); }
+                                HorizontalLayout { alignment: start; FlatButton { large: true; text: root.adding ? @tr("Esperando você entrar…") : @tr("Entrar com a GOG"); enabled: !root.adding; clicked => { root.login-gog(); } } }
+                            }
+                        }
+                        Section {
+                            VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+                                Label { text: "itch.io"; font-size: 17px; font-weight: 600; }
+                                Text { color: Theme.dim; wrap: word-wrap; text: @tr("Crie uma chave na sua conta da itch.io e cole aqui. Ela fica só neste PC, e você pode apagá-la no site quando quiser."); }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    FlatButton { text: @tr("Criar a chave"); clicked => { root.open-itch-keys(); } }
+                                    itch-key := Field { horizontal-stretch: 1; secret: true; placeholder: @tr("Chave"); accepted(text) => { root.login-itch(text); self.text = ""; } }
+                                    FlatButton { text: @tr("Conectar"); enabled: !root.adding && itch-key.text != ""; clicked => { root.login-itch(itch-key.text); itch-key.text = ""; } }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -830,7 +904,7 @@ export component App inherits Window {
                 padding-left: 12px;
                 padding-right: 12px;
                 spacing: 14px;
-                Rectangle { width: 40px; border-radius: 4px; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: root.downloads[0].cover; image-fit: cover; } }
+                Rectangle { width: 40px; border-radius: Theme.small; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: root.downloads[0].cover; image-fit: cover; } }
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
@@ -854,12 +928,12 @@ export component App inherits Window {
         }
     }
 
-    if root.signed-out: Rectangle {
-        background: #0e1014;
+    if root.signed-out && !root.other-stores: Rectangle {
+        background: Theme.base;
         // Impede cliques no que está atrás.
         TouchArea { }
         if Shop.free-now.length > 0 && Shop.free-now[0].has-image: Image { width: 100%; height: 100%; source: Shop.free-now[0].image; image-fit: cover; opacity: 0.35; }
-        Rectangle { background: @linear-gradient(180deg, #0e101480 0%, #0e1014 100%); }
+        Rectangle { background: @linear-gradient(180deg, Theme.base.with-alpha(50%) 0%, Theme.base 100%); }
         Rectangle {
             width: min(480px, parent.width - 32px);
             height: welcome.preferred-height;
@@ -877,6 +951,7 @@ export component App inherits Window {
                     Text { color: Theme.dim; wrap: word-wrap; text: @tr("Use e-mail, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney ou LEGO. A senha é digitada na página da própria Epic; o epic-rs não a vê."); }
                     FlatButton { kind: primary; large: true; text: root.adding ? @tr("Esperando você entrar…") : @tr("Entrar com a Epic"); enabled: !root.adding; clicked => { root.login(); } }
                     if !root.use-browser: FlatButton { kind: ghost; text: @tr("Entrar pelo navegador"); clicked => { root.use-browser = true; } }
+                    FlatButton { kind: ghost; text: @tr("Usar a GOG ou a itch.io"); clicked => { root.page = 3; root.other-stores = true; } }
                     if root.loading: Label { text: @tr("Procurando uma conta já conectada neste PC…"); color: Theme.faint; font-size: 12px; horizontal-alignment: center; }
                 }
                 if root.use-browser: Rectangle { height: 1px; background: Theme.line; }
@@ -890,12 +965,14 @@ export component App inherits Window {
         }
     }
 
+    if BigPicture.open: BigScreen { x: 0; y: 0; width: root.width; height: root.height; games: root.games; detail: root.detail; }
+
     if root.toast != "": Rectangle {
         x: parent.width - self.width - 20px;
         y: parent.height - self.height - (root.downloads.length > 0 ? 76px : 20px);
         width: min(420px, parent.width - 40px);
         height: message.preferred-height + 28px;
-        border-radius: 8px;
+        border-radius: Theme.large;
         background: Theme.raised;
         drop-shadow-blur: 24px;
         drop-shadow-offset-y: 6px;
@@ -905,7 +982,7 @@ export component App inherits Window {
         TouchArea { clicked => { root.dismiss(); } }
     }
 
-    if root.question != "": Rectangle {
+    if root.question != "" && !BigPicture.open: Rectangle {
         background: #000000c0;
         // Impede cliques no que está atrás.
         TouchArea { }
@@ -913,7 +990,7 @@ export component App inherits Window {
             width: min(480px, parent.width - 40px);
             height: min(root.height - 40px, dialog.preferred-height);
             background: Theme.panel;
-            border-radius: 8px;
+            border-radius: Theme.large;
             drop-shadow-blur: 32px;
             drop-shadow-color: #000000;
             dialog := VerticalLayout {
@@ -929,4 +1006,6 @@ export component App inherits Window {
             }
         }
     }
+
+    Pointer { x: 0; y: 0; width: root.width; height: root.height; }
 }
