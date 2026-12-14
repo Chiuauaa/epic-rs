@@ -1,0 +1,17 @@
+[package]
+name = "epic-rs-web"
+version = "0.1.0"
+edition = "2024"
+
+[target.'cfg(unix)'.dependencies]
+gtk = "0.18"
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
+
+[target.'cfg(windows)'.dependencies]
+tao = { version = "0.37", default-features = false, features = ["rwh_06"] }
+serde_json = "1.0.157"
+tempfile = "3.27.0"
+wry = { version = "0.57", default-features = false }
+
+[build-dependencies]
+winresource = "0.1"

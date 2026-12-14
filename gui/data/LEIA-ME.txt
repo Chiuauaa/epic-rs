@@ -1,0 +1,27 @@
+epic-rs para Windows 10 e 11 (64 bits)
+
+Extraia a pasta inteira para um lugar fixo e abra epic-rs-gui.exe.
+Os arquivos precisam ficar juntos. Não há instalador.
+
+- O Windows pode avisar que o programa é desconhecido, porque ele não tem
+  assinatura digital: "Mais informações" > "Executar assim mesmo".
+- A janela de login e da loja usa o WebView2, que já vem no Windows 11 e na
+  maioria dos Windows 10. Se faltar, instale o "WebView2 Runtime" pelo site da
+  Microsoft.
+- Para entrar, configure um cliente OAuth da Epic no arquivo
+  %APPDATA%\epic-rs\oauth.json. Consulte a seção de login do README.
+- Na bandeja: clique para abrir, botão direito para sair.
+- epic-rs.exe é a versão de linha de comando: epic-rs.exe --help
+
+Saves com mais de uma conta
+  No Windows os jogos guardam os saves de todo mundo na mesma pasta. Ao abrir um
+  jogo com outra conta, o epic-rs guarda à parte os saves da conta anterior e
+  traz os da que vai jogar. Isso vale para os jogos que têm saves na nuvem da
+  Epic; nos outros ele não sabe onde ficam os saves, e as contas dividem os
+  mesmos.
+
+Para remover: desligue "Iniciar com o computador" em Ajustes, apague esta pasta e
+%LOCALAPPDATA%\epic-rs e %APPDATA%\epic-rs. Atenção: em %LOCALAPPDATA%\epic-rs
+ficam também os saves guardados das outras contas.
+
+Não é afiliado à Epic Games. Use por sua conta e risco.

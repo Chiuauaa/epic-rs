@@ -1,0 +1,38 @@
+[package]
+name = "epic-rs-gui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4"
+epic-rs = { path = ".." }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+reqwest = { version = "0.13.5", features = ["json"] }
+serde_json = "1.0.157"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util"] }
+unicode-normalization = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+ksni = "0.3.9"
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland"] }
+zbus = { version = "5.19", default-features = false, features = ["tokio"] }
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.17", default-features = false }
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+wiremock = "0.6.5"

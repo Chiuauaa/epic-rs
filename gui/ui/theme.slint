@@ -1,0 +1,266 @@
+export global Theme {
+    out property <color> base: #0e1014;
+    out property <color> panel: #15181e;
+    out property <color> raised: #1e222a;
+    out property <color> hover: #272c36;
+    out property <color> line: #2a2f39;
+    out property <color> text: #f1f2f4;
+    out property <color> dim: #a3a9b5;
+    out property <color> faint: #7b8290;
+    out property <color> accent: #f2a93b;
+    out property <color> on-accent: #1a1204;
+    out property <color> good: #58b368;
+    out property <color> warn: #e5674f;
+}
+
+export global Icons {
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> refresh: @image-url("icons/refresh.svg");
+    out property <image> play: @image-url("icons/play.svg");
+    out property <image> pause: @image-url("icons/pause.svg");
+    out property <image> users: @image-url("icons/users.svg");
+    out property <image> scan: @image-url("icons/scan.svg");
+    out property <image> down: @image-url("icons/down.svg");
+    out property <image> back: @image-url("icons/back.svg");
+    out property <image> star: @image-url("icons/star.svg");
+    out property <image> star-full: @image-url("icons/star-full.svg");
+    out property <image> close: @image-url("icons/close.svg");
+    out property <image> download: @image-url("icons/download.svg");
+}
+
+// Texto que nunca empurra o vizinho.
+export component Label inherits Text {
+    color: Theme.text;
+    font-size: 13px;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+export component Heading inherits Label {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+export component Caption inherits Label {
+    color: Theme.faint;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+}
+
+export enum ButtonKind { normal, primary, ghost }
+
+export component FlatButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> enabled: true;
+    in property <ButtonKind> kind;
+    in property <bool> large;
+    private property <color> ink: !enabled ? Theme.faint : kind == ButtonKind.primary ? Theme.on-accent : Theme.text;
+    private property <color> tint: kind == ButtonKind.primary ? Theme.accent : kind == ButtonKind.ghost ? transparent : Theme.raised;
+    private property <color> tint-hover: kind == ButtonKind.primary ? Theme.accent.brighter(0.12) : Theme.hover;
+    callback clicked;
+    min-width: row.preferred-width;
+    preferred-width: row.preferred-width;
+    horizontal-stretch: 0;
+    height: large ? 46px : 34px;
+    border-radius: 6px;
+    background: !enabled ? Theme.raised.with-alpha(0.6) : touch.pressed ? tint-hover.darker(0.15) : touch.has-hover ? tint-hover : tint;
+    animate background { duration: 120ms; }
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    row := HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding-left: root.large ? 24px : 14px;
+        padding-right: self.padding-left;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image { source: root.icon; width: root.large ? 18px : 16px; height: self.width; colorize: root.ink; }
+        }
+        if root.text != "": Label { text: root.text; font-weight: 600; font-size: root.large ? 16px : 13px; color: root.ink; }
+    }
+    Rectangle {
+        border-radius: 6px;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.text;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    height: 28px;
+    border-radius: 14px;
+    horizontal-stretch: 0;
+    preferred-width: label.preferred-width + 24px;
+    background: active ? Theme.text : touch.has-hover ? Theme.hover : Theme.raised;
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    label := Label { text: root.text; width: 100%; horizontal-alignment: center; font-size: 12px; font-weight: 600; color: root.active ? Theme.base : Theme.dim; }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled(bool);
+    width: 42px;
+    height: 24px;
+    border-radius: 12px;
+    background: on ? Theme.accent : Theme.hover;
+    animate background { duration: 120ms; }
+    accessible-role: switch;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { root.toggled(!root.on); }
+    Rectangle {
+        x: root.on ? 21px : 3px;
+        animate x { duration: 120ms; }
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.on ? Theme.on-accent : Theme.dim;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.toggled(!root.on); } }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value;
+    height: 4px;
+    border-radius: 2px;
+    background: Theme.hover;
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.value, 0, 1);
+        background: Theme.accent;
+        border-radius: 2px;
+    }
+}
+
+export component Field inherits Rectangle {
+    in property <string> placeholder;
+    in property <bool> secret;
+    in property <image> icon;
+    in-out property <string> text <=> input.text;
+    callback edited(string);
+    callback accepted(string);
+    height: 36px;
+    border-radius: 6px;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : transparent;
+    forward-focus: input;
+    TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Image { source: root.icon; width: 16px; height: 16px; colorize: Theme.faint; } }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            if input.text == "": Label { x: 0; width: 100%; height: 100%; text: root.placeholder; color: Theme.faint; }
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                vertical-alignment: center;
+                single-line: true;
+                font-size: 13px;
+                color: Theme.text;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-accent;
+                input-type: root.secret ? InputType.password : InputType.text;
+                accessible-label: root.placeholder;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+        }
+    }
+}
+
+export component Picker inherits Rectangle {
+    in property <[string]> options;
+    in property <int> index;
+    callback picked(int);
+    property <bool> several: options.length > 1;
+    width: 280px;
+    height: 34px;
+    border-radius: 6px;
+    background: several ? (touch.has-hover ? Theme.hover : Theme.raised) : transparent;
+    accessible-role: combobox;
+    accessible-label: options[index];
+    accessible-action-default => { if (root.several) { menu.show(); } }
+    Label { x: root.several ? 12px : 0px; width: parent.width - 44px; text: root.options[root.index]; font-weight: 500; }
+    if several: Image { x: parent.width - 28px; width: 16px; height: 16px; source: Icons.down; colorize: Theme.dim; }
+    touch := TouchArea { enabled: root.several; mouse-cursor: root.several ? pointer : default; clicked => { menu.show(); } }
+    menu := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: root.width;
+        height: min(root.options.length * 34px + 8px, 246px);
+        Rectangle {
+            background: Theme.raised;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Theme.line;
+            Flickable {
+                x: 4px; y: 4px;
+                width: parent.width - 8px;
+                height: parent.height - 8px;
+                content-height: root.options.length * 34px;
+                for option[i] in root.options: Rectangle {
+                    y: i * 34px;
+                    height: 34px;
+                    width: 100%;
+                    border-radius: 4px;
+                    background: item.has-hover ? Theme.hover : transparent;
+                    Label { x: 10px; width: parent.width - 20px; text: option; color: i == root.index ? Theme.accent : Theme.text; }
+                    item := TouchArea { mouse-cursor: pointer; clicked => { root.picked(i); } }
+                }
+            }
+        }
+    }
+}
+
+// Rola com uma barra discreta, que só aparece quando há o que rolar.
+export component Scroll inherits Rectangle {
+    in property <length> content;
+    in-out property <length> offset <=> view.content-y;
+    out property <length> inner: self.width;
+    clip: true;
+    view := Flickable {
+        width: 100%;
+        height: 100%;
+        content-height: max(root.content, root.height);
+        @children
+    }
+    if root.content > root.height: Rectangle {
+        x: parent.width - 8px;
+        width: 4px;
+        border-radius: 2px;
+        height: max(32px, root.height * (root.height / root.content));
+        y: (root.height - self.height) * clamp(-view.content-y / (root.content - root.height), 0, 1);
+        background: Theme.hover.brighter(0.3);
+    }
+}

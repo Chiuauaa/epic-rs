@@ -1,0 +1,339 @@
+// A loja: vitrine, busca e a página de cada jogo.
+import { Theme, Icons, Label, Heading, FlatButton, ButtonKind, Chip, Field, Picker, Scroll } from "theme.slint";
+
+export struct StoreItem {
+    // Vazio nos que só abrem a página da Epic.
+    id: string,
+    title: string,
+    line: string,
+    page: string,
+    owned: bool,
+    image: image,
+    has-image: bool,
+    price: string,
+    before: string,
+    discount: string,
+}
+
+export struct Photo { image: image, has-image: bool }
+export struct Requirement { name: string, minimum: string, recommended: string }
+
+export struct OfferDetail {
+    title: string,
+    summary: string,
+    description: string,
+    maker: string,
+    release: string,
+    rating: string,
+    language: string,
+    price: string,
+    before: string,
+    discount: string,
+    until: string,
+    page: string,
+    button: string,
+    // Código do jogo na biblioteca; vazio se não tem.
+    owned: string,
+    loading: bool,
+    error: string,
+}
+
+export global Shop {
+    in property <[StoreItem]> free-now;
+    in property <[StoreItem]> free-soon;
+    in property <string> free-error;
+    // A janela da Epic está aberta.
+    in property <bool> busy;
+    in property <[string]> accounts;
+    in property <int> account-index;
+
+    in property <[string]> tabs;
+    // -1 durante uma busca.
+    in property <int> tab;
+    in property <[StoreItem]> items;
+    in property <string> title;
+    in property <string> error;
+    in property <bool> loading;
+    in property <bool> has-more;
+    in property <bool> filtering;
+    in property <[string]> genres;
+    in property <int> genre-index;
+    in property <int> price-index;
+    in property <int> order-index;
+    in property <bool> on-sale;
+    // Nome do idioma do programa.
+    in property <string> language;
+    in-out property <string> text;
+    in-out property <length> offset;
+
+    in property <OfferDetail> offer;
+    in property <[Photo]> photos;
+    in-out property <int> photo;
+    in property <[Requirement]> requirements;
+    in property <[StoreItem]> others;
+
+    callback visit(string);
+    callback pick-account(int);
+    callback shown();
+    callback pick-tab(int);
+    callback search(string);
+    callback pick-genre(int);
+    callback pick-price(int);
+    callback pick-order(int);
+    callback set-on-sale(bool);
+    callback clear();
+    callback more();
+    callback open(string);
+    callback back();
+}
+
+component PriceTag inherits HorizontalLayout {
+    in property <string> price;
+    in property <string> before;
+    in property <string> discount;
+    in property <length> size: 13px;
+    spacing: 8px;
+    alignment: start;
+    if root.discount != "": Rectangle {
+        border-radius: 4px;
+        background: Theme.accent;
+        HorizontalLayout { padding-left: 6px; padding-right: 6px; Text { text: root.discount; color: Theme.on-accent; font-size: root.size - 1px; font-weight: 700; vertical-alignment: center; } }
+    }
+    if root.before != "": Rectangle {
+        width: old.preferred-width;
+        old := Text { text: root.before; color: Theme.faint; font-size: root.size; vertical-alignment: center; }
+        Rectangle { height: 1px; background: Theme.faint; }
+    }
+    Text { text: root.price; color: Theme.text; font-size: root.size; font-weight: 600; vertical-alignment: center; }
+}
+
+// Cartões lado a lado, tantos quantos couberem.
+export component StoreGrid inherits Rectangle {
+    in property <[StoreItem]> items;
+    in property <bool> open;
+    in property <bool> busy;
+    in property <length> area;
+    in property <length> smallest: 320px;
+    callback pick(string);
+    callback choose(string);
+    property <length> gap: 18px;
+    property <int> columns: max(1, floor((area + gap) / (smallest + gap)));
+    property <length> cell: min((area - gap * (columns - 1)) / columns, 460px);
+    property <length> tall: cell * 9 / 16 + (open ? 118px : 72px);
+    height: ceil(items.length / columns) * (tall + gap);
+    for item[index] in root.items: Rectangle {
+        x: mod(index, root.columns) * (root.cell + root.gap);
+        y: floor(index / root.columns) * (root.tall + root.gap);
+        width: root.cell;
+        height: root.tall;
+        border-radius: 8px;
+        background: card.has-hover ? Theme.raised : Theme.panel;
+        clip: true;
+        accessible-role: button;
+        accessible-label: item.title;
+        accessible-action-default => { if (item.id != "") { root.choose(item.id); } }
+        Rectangle {
+            y: 0;
+            height: parent.width * 9 / 16;
+            background: Theme.raised;
+            if item.has-image: Image { width: 100%; height: 100%; source: item.image; image-fit: cover; }
+        }
+        Label { x: 14px; y: parent.width * 9 / 16 + 12px; width: parent.width - 28px; text: item.title; font-size: 15px; font-weight: 600; }
+        if item.price == "" || item.owned: Label { x: 14px; y: parent.width * 9 / 16 + 36px; width: parent.width - 28px; text: item.owned ? @tr("Já está na sua biblioteca") : item.line; color: item.owned ? Theme.good : Theme.dim; }
+        if item.price != "" && !item.owned: PriceTag { x: 14px; y: parent.width * 9 / 16 + 36px; height: 20px; width: parent.width - 28px; price: item.price; before: item.before; discount: item.discount; }
+        card := TouchArea { enabled: item.id != ""; mouse-cursor: self.enabled ? pointer : default; clicked => { root.choose(item.id); } }
+        if root.open: FlatButton {
+            x: 14px;
+            y: parent.height - self.height - 14px;
+            width: self.preferred-width;
+            kind: item.owned ? ButtonKind.normal : ButtonKind.primary;
+            text: item.owned ? @tr("Ver na loja") : @tr("Resgatar");
+            enabled: !root.busy;
+            clicked => { root.pick(item.page); }
+        }
+    }
+}
+
+component Title inherits Label { font-size: 17px; font-weight: 600; }
+
+export component ShopPage inherits Rectangle {
+    in property <length> gutter;
+    in property <bool> narrow;
+    in property <bool> refreshing;
+    callback open-offer(string);
+    init => { Shop.shown(); }
+    shop := Scroll {
+        content: body.preferred-height;
+        offset <=> Shop.offset;
+        body := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            padding: root.gutter;
+            spacing: 14px;
+            alignment: start;
+            HorizontalLayout {
+                spacing: 12px;
+                Heading { text: @tr("Loja"); horizontal-stretch: 1; }
+                if Shop.accounts.length > 1 && !root.narrow: Label { text: @tr("Comprar e resgatar com"); color: Theme.dim; }
+                if Shop.accounts.length > 1: Picker { width: 180px; options: Shop.accounts; index: Shop.account-index; picked(i) => { Shop.pick-account(i); } }
+                FlatButton { text: Shop.busy ? @tr("Loja aberta") : root.narrow ? @tr("Site da Epic") : @tr("Abrir o site da Epic"); enabled: !Shop.busy; clicked => { Shop.visit(""); } }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Field { horizontal-stretch: 1; placeholder: @tr("Buscar na loja"); icon: Icons.search; text <=> Shop.text; edited(text) => { Shop.search(text); } }
+                VerticalLayout { alignment: center; Chip { text: @tr("Em promoção"); active: Shop.on-sale; clicked => { Shop.set-on-sale(!Shop.on-sale); } } }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+                Picker { width: 170px; options: Shop.genres; index: Shop.genre-index; picked(i) => { Shop.pick-genre(i); } }
+                Picker { width: 140px; options: [@tr("Qualquer preço"), @tr("Até R$ 20"), @tr("Até R$ 50"), @tr("Até R$ 100"), @tr("Até R$ 200")]; index: Shop.price-index; picked(i) => { Shop.pick-price(i); } }
+                Picker { width: 140px; options: [@tr("Relevância"), @tr("Mais novos"), @tr("Mais baratos"), @tr("Nome")]; index: Shop.order-index; picked(i) => { Shop.pick-order(i); } }
+                if Shop.filtering && !root.narrow: FlatButton { kind: ghost; icon: Icons.close; text: @tr("Limpar"); clicked => { Shop.clear(); } }
+            }
+            if root.narrow && !Shop.filtering: HorizontalLayout { alignment: start; Picker { width: 220px; options: Shop.tabs; index: Shop.tab; picked(i) => { Shop.pick-tab(i); } } }
+            if root.narrow && Shop.filtering: HorizontalLayout { alignment: start; FlatButton { icon: Icons.close; text: @tr("Limpar busca"); clicked => { Shop.clear(); } } }
+            if !root.narrow && !Shop.filtering: HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for name[i] in Shop.tabs: Chip { text: name; active: i == Shop.tab; clicked => { Shop.pick-tab(i); } }
+            }
+
+            if Shop.tab == 0: VerticalLayout {
+                spacing: 14px;
+                Title { text: @tr("Grátis agora"); }
+                if Shop.free-now.length == 0: Label { text: Shop.free-error != "" ? Shop.free-error : root.refreshing ? @tr("Buscando…") : @tr("Nenhum jogo grátis no momento."); color: Theme.dim; }
+                StoreGrid { items: Shop.free-now; open: true; busy: Shop.busy; area: shop.width - root.gutter * 2; pick(page) => { Shop.visit(page); } }
+                if Shop.free-soon.length > 0: Title { text: @tr("Em breve de graça"); }
+                StoreGrid { items: Shop.free-soon; area: shop.width - root.gutter * 2; }
+            }
+
+            Title { text: Shop.title; }
+            StoreGrid { items: Shop.items; smallest: root.narrow ? 210px : 250px; area: shop.width - root.gutter * 2; choose(id) => { root.open-offer(id); } }
+            if Shop.loading: Label { text: @tr("Buscando…"); color: Theme.dim; }
+            if Shop.error != "": Label { text: Shop.error; color: Theme.warn; }
+            if !Shop.loading && (Shop.has-more || Shop.error != ""): HorizontalLayout { alignment: start; FlatButton { text: Shop.error != "" ? @tr("Tentar de novo") : @tr("Mostrar mais"); clicked => { Shop.more(); } } }
+            Text { text: @tr("Comprar e resgatar acontece na página da Epic, que abre numa janela do programa. Ao fechar, o que você pegou entra na biblioteca sozinho."); color: Theme.faint; wrap: word-wrap; }
+        }
+    }
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    spacing: 10px;
+    Text { text: root.name; width: 92px; color: Theme.dim; }
+    Text { text: root.value; horizontal-stretch: 1; color: Theme.text; wrap: word-wrap; }
+}
+
+component Gallery inherits VerticalLayout {
+    spacing: 10px;
+    in property <length> area;
+    property <length> thumb: 108px;
+    Rectangle {
+        height: root.area * 9 / 16;
+        border-radius: 8px;
+        clip: true;
+        background: Theme.panel;
+        if Shop.photos.length > 0 && Shop.photos[Shop.photo].has-image: Image { width: 100%; height: 100%; source: Shop.photos[Shop.photo].image; image-fit: cover; }
+    }
+    if Shop.photos.length > 1: Flickable {
+        height: root.thumb * 9 / 16;
+        content-width: Shop.photos.length * (root.thumb + 8px);
+        for photo[i] in Shop.photos: Rectangle {
+            x: i * (root.thumb + 8px);
+            width: root.thumb;
+            height: root.thumb * 9 / 16;
+            border-radius: 4px;
+            clip: true;
+            background: Theme.panel;
+            accessible-role: button;
+            accessible-label: @tr("Foto {}", i + 1);
+            accessible-action-default => { Shop.photo = i; }
+            if photo.has-image: Image { width: 100%; height: 100%; source: photo.image; image-fit: cover; opacity: i == Shop.photo || over.has-hover ? 1 : 0.55; }
+            Rectangle { border-radius: 4px; border-width: i == Shop.photo ? 2px : 0px; border-color: Theme.accent; }
+            over := TouchArea { mouse-cursor: pointer; clicked => { Shop.photo = i; } }
+        }
+    }
+}
+
+component BuyBox inherits Rectangle {
+    callback open-game(string);
+    background: Theme.panel;
+    border-radius: 8px;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 12px;
+        alignment: start;
+        if Shop.offer.summary != "": Text { text: Shop.offer.summary; color: Theme.dim; wrap: word-wrap; }
+        if Shop.offer.price != "": PriceTag { height: 28px; size: 18px; price: Shop.offer.price; before: Shop.offer.before; discount: Shop.offer.discount; }
+        if Shop.offer.until != "": Label { text: Shop.offer.until; color: Theme.accent; font-size: 12px; }
+        if Shop.offer.owned != "": FlatButton { large: true; kind: primary; text: @tr("Ver na biblioteca"); clicked => { root.open-game(Shop.offer.owned); } }
+        if Shop.offer.page != "": FlatButton { large: true; kind: Shop.offer.owned != "" ? ButtonKind.normal : ButtonKind.primary; text: Shop.busy ? @tr("Loja aberta") : Shop.offer.button; enabled: !Shop.busy; clicked => { Shop.visit(Shop.offer.page); } }
+        if Shop.accounts.length > 1 && Shop.offer.owned == "": VerticalLayout {
+            spacing: 6px;
+            Label { text: @tr("Com a conta"); color: Theme.dim; font-size: 12px; }
+            HorizontalLayout { alignment: start; Picker { width: 220px; options: Shop.accounts; index: Shop.account-index; picked(i) => { Shop.pick-account(i); } } }
+        }
+        Rectangle { height: 1px; background: Theme.line; }
+        if Shop.offer.rating != "": Fact { name: @tr("Nota"); value: Shop.offer.rating; }
+        if Shop.offer.release != "": Fact { name: @tr("Lançamento"); value: Shop.offer.release; }
+        if Shop.offer.maker != "": Fact { name: @tr("Feito por"); value: Shop.offer.maker; }
+        if Shop.offer.language != "": Fact { name: Shop.language; value: Shop.offer.language; }
+    }
+}
+
+export component OfferPage inherits Rectangle {
+    in property <length> gutter;
+    callback open-game(string);
+    property <length> area: min(root.width - gutter * 2, 1400px);
+    property <bool> stacked: area < 760px;
+    page := Scroll {
+        content: body.preferred-height;
+        body := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: root.area + root.gutter * 2;
+            padding: root.gutter;
+            spacing: 18px;
+            alignment: start;
+            HorizontalLayout { alignment: start; FlatButton { kind: ghost; icon: Icons.back; text: @tr("Voltar"); clicked => { Shop.back(); } } }
+            Text { text: Shop.offer.title; color: Theme.text; font-size: root.stacked ? 24px : 32px; font-weight: 700; wrap: word-wrap; }
+            if !root.stacked: HorizontalLayout {
+                spacing: 20px;
+                VerticalLayout { alignment: start; width: root.area - 340px; Gallery { area: root.area - 340px; } }
+                VerticalLayout { alignment: start; width: 320px; BuyBox { open-game(id) => { root.open-game(id); } } }
+            }
+            if root.stacked: Gallery { area: root.area; }
+            if root.stacked: BuyBox { open-game(id) => { root.open-game(id); } }
+            if Shop.offer.loading: Label { text: @tr("Buscando os detalhes…"); color: Theme.dim; }
+            if Shop.offer.error != "": Label { text: Shop.offer.error; color: Theme.warn; }
+            if Shop.offer.description != "": Title { text: @tr("Sobre o jogo"); }
+            if Shop.offer.description != "": HorizontalLayout { alignment: start; Text { width: min(root.area, 860px); text: Shop.offer.description; color: Theme.dim; font-size: 14px; wrap: word-wrap; } }
+            if Shop.requirements.length > 0: Title { text: @tr("O que o PC precisa"); }
+            if Shop.requirements.length > 0: Rectangle {
+                background: Theme.panel;
+                border-radius: 8px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        Text { text: ""; width: 104px; }
+                        Text { text: @tr("Mínimo"); width: (root.area - 168px) / 2; color: Theme.text; font-weight: 600; }
+                        Text { text: @tr("Recomendado"); width: (root.area - 168px) / 2; color: Theme.text; font-weight: 600; }
+                    }
+                    for item in Shop.requirements: HorizontalLayout {
+                        spacing: 16px;
+                        Text { text: item.name; width: 104px; color: Theme.dim; wrap: word-wrap; }
+                        Text { text: item.minimum; width: (root.area - 168px) / 2; color: Theme.text; wrap: word-wrap; }
+                        Text { text: item.recommended; width: (root.area - 168px) / 2; color: Theme.text; wrap: word-wrap; }
+                    }
+                }
+            }
+            if Shop.others.length > 0: Title { text: @tr("Edições e conteúdo adicional"); }
+            StoreGrid { items: Shop.others; smallest: root.stacked ? 210px : 250px; area: root.area; choose(id) => { Shop.open(id); page.offset = 0px; } }
+        }
+    }
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=epic-rs
+Comment=Biblioteca de jogos da Epic
+Exec=epic-rs-gui
+Icon=epic-rs
+Terminal=false
+Categories=Game;
+StartupWMClass=epic-rs

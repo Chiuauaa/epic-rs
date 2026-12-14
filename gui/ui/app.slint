@@ -1,0 +1,932 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, Icons, Label, Heading, Caption, FlatButton, ButtonKind, Chip, Bar, Field, Picker, Scroll, Switch } from "theme.slint";
+import { Shop, ShopPage, OfferPage } from "shop.slint";
+export { Shop }
+
+export struct GameItem {
+    id: string,
+    title: string,
+    // Linha que só separa grupos da lista.
+    header: bool,
+    favorite: bool,
+    cover: image,
+    has-cover: bool,
+    installed: bool,
+    badge: string,
+    downloading: bool,
+    progress: float,
+}
+
+export struct AchievementItem {
+    title: string,
+    description: string,
+    detail: string,
+    unlocked: bool,
+    has-icon: bool,
+    icon: image,
+}
+
+// Um complemento na página do jogo.
+export struct AddonItem {
+    id: string,
+    title: string,
+    status: string,
+    button: string,
+    enabled: bool,
+    installed: bool,
+    can-cancel: bool,
+}
+
+export struct Detail {
+    id: string,
+    title: string,
+    banner: image,
+    has-banner: bool,
+    button: string,
+    button-enabled: bool,
+    button-play: bool,
+    play-anyway: bool,
+    installed: bool,
+    official: bool,
+    can-maintain: bool,
+    can-move: bool,
+    status: string,
+    version: string,
+    size: string,
+    folder: string,
+    saves: string,
+    favorite: bool,
+    time: string,
+    collections: string,
+    has-collections: bool,
+    has-progress: bool,
+    can-cancel: bool,
+    progress: float,
+}
+
+export struct Hero {
+    id: string,
+    title: string,
+    caption: string,
+    line: string,
+    button: string,
+    button-enabled: bool,
+    banner: image,
+    has-banner: bool,
+}
+
+export struct DownloadItem {
+    id: string,
+    title: string,
+    detail: string,
+    cover: image,
+    progress: float,
+    running: bool,
+    waiting: bool,
+    cancelling: bool,
+    // Esperando o horário ou o jogo fechar.
+    blocked: bool,
+}
+
+export struct AccountItem { id: string, name: string, initial: string, is-default: bool, games: string }
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    width: label.preferred-width + 24px;
+    accessible-role: tab;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    label := Label {
+        text: root.text;
+        width: 100%;
+        horizontal-alignment: center;
+        font-size: 14px;
+        font-weight: 600;
+        color: root.active || touch.has-hover ? Theme.text : Theme.dim;
+    }
+    Rectangle { y: parent.height - 2px; height: 2px; width: label.preferred-width; background: root.active ? Theme.accent : transparent; }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Cover inherits Rectangle {
+    in property <GameItem> game;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: game.title;
+    accessible-action-default => { root.clicked(); }
+    border-radius: 8px;
+    background: Theme.raised;
+    clip: true;
+    if game.has-cover: Image {
+        source: root.game.cover;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        opacity: root.game.installed || root.game.downloading || touch.has-hover ? 1 : 0.6;
+        animate opacity { duration: 140ms; }
+    }
+    if !game.has-cover: Text {
+        text: root.game.title;
+        width: parent.width - 20px;
+        color: Theme.dim;
+        font-size: 14px;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+    // Nome ao passar o mouse, ou a situação, se houver.
+    if game.badge != "" || touch.has-hover: Rectangle {
+        y: parent.height - self.height;
+        height: 64px;
+        background: @linear-gradient(180deg, #0e101400 0%, #0e1014f2 60%);
+        Label {
+            x: 10px;
+            y: root.game.downloading ? 24px : 32px;
+            width: parent.width - 20px;
+            text: root.game.badge != "" ? root.game.badge : root.game.title;
+            font-size: 12px;
+            font-weight: 600;
+            color: root.game.badge != "" ? Theme.accent : Theme.text;
+        }
+        if root.game.downloading: Bar { x: 10px; y: 48px; width: parent.width - 20px; value: root.game.progress; }
+    }
+    if game.installed && game.badge == "": Rectangle {
+        x: parent.width - 18px; y: 10px;
+        width: 8px; height: 8px;
+        border-radius: 4px;
+        background: Theme.good;
+        border-width: 1px;
+        border-color: #0e101480;
+    }
+    Rectangle {
+        border-radius: 8px;
+        border-width: touch.has-hover ? 2px : 0px;
+        border-color: Theme.text;
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// Para quem prefere entrar pelo navegador e colar o código.
+component BrowserLogin inherits VerticalLayout {
+    in property <bool> adding;
+    in-out property <string> code;
+    callback copy;
+    callback submit(string);
+    padding: 20px;
+    spacing: 12px;
+    Label { text: @tr("Prefere usar o navegador?"); font-weight: 600; }
+    Text { color: Theme.dim; wrap: word-wrap; text: @tr("Copie o endereço, abra numa janela anônima, entre na conta e cole aqui o código que aparecer."); }
+    HorizontalLayout {
+        spacing: 8px;
+        FlatButton { text: @tr("Copiar endereço"); clicked => { root.copy(); } }
+        Field { horizontal-stretch: 1; secret: true; placeholder: @tr("Código"); text <=> root.code; accepted(text) => { root.submit(text); } }
+        FlatButton { text: @tr("Conectar"); enabled: !root.adding && root.code != ""; clicked => { root.submit(root.code); } }
+    }
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    spacing: 12px;
+    min-height: 34px;
+    Label { text: root.name; width: 120px; color: Theme.dim; }
+    if root.value != "": Label { text: root.value; horizontal-stretch: 1; }
+    @children
+}
+
+// Um ajuste: nome, explicação e o controle à direita.
+component Setting inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> about;
+    padding: 14px;
+    padding-left: 20px;
+    padding-right: 20px;
+    spacing: 20px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 3px;
+        Text { text: root.name; color: Theme.text; font-size: 14px; font-weight: 600; wrap: word-wrap; }
+        if root.about != "": Text { text: root.about; color: Theme.dim; font-size: 12px; wrap: word-wrap; }
+    }
+    VerticalLayout { alignment: center; HorizontalLayout { spacing: 8px; @children } }
+}
+
+component Section inherits Rectangle {
+    background: Theme.panel;
+    border-radius: 8px;
+}
+
+export component App inherits Window {
+    title: "epic-rs";
+    icon: @image-url("../data/epic-rs.svg");
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    min-width: 720px;
+    min-height: 460px;
+    background: Theme.base;
+    default-font-size: 13px;
+
+    in property <[GameItem]> list;
+    in property <[GameItem]> games;
+    in property <Detail> detail;
+    in property <Hero> hero;
+    in property <[DownloadItem]> downloads;
+    in property <[AccountItem]> accounts;
+    in property <[string]> owners;
+    in property <int> owner-index;
+    in property <[string]> protons;
+    /// No Windows os jogos abrem direto.
+    in property <bool> has-proton: true;
+    in property <int> proton-index;
+    in property <string> account-summary;
+    in property <string> total;
+    in property <string> total-installed;
+    in property <bool> only-installed;
+    in property <bool> loading;
+    in property <bool> detecting;
+    in property <string> toast;
+    in property <bool> toast-warning;
+    in property <string> question;
+    in property <[string]> options;
+    in property <int> suggested;
+    // 0 = grade, 1 = jogo, 2 = downloads, 3 = contas, 4 = loja, 5 = ajustes, 6 = jogo na loja
+    in-out property <int> page;
+    in property <bool> adding;
+    in-out property <string> code;
+    in property <string> login-url;
+
+    callback open(string);
+    callback main-action(string);
+    callback play-anyway(string);
+    in property <[string]> groups: [@tr("Todos os jogos")];
+    in property <int> group-index;
+    in property <int> sort-index;
+    callback pick-group(int);
+    callback pick-sort(int);
+    callback toggle-favorite(string);
+    callback toggle-collection(string, string);
+    callback choose-collections(string);
+    in property <[AchievementItem]> achievements;
+    in property <string> achievements-done;
+    in property <float> achievements-share;
+    in property <bool> achievements-left;
+    callback more-achievements();
+    in property <[AddonItem]> addons;
+    callback repair(string);
+    callback uninstall(string);
+    callback check-saves(string);
+    callback open-folder(string);
+    callback choose-folder;
+    callback pick-owner(string, int);
+    callback pick-proton(string, int);
+    callback toggle-download(string);
+    callback cancel-download(string);
+    callback download-now(string);
+
+    in property <bool> auto-update;
+    in property <bool> pause-while-playing;
+    in property <bool> close-to-tray;
+    in property <bool> has-tray;
+    in property <bool> notifications;
+    in property <bool> autostart;
+    callback set-close-to-tray(bool);
+    callback set-notifications(bool);
+    callback set-autostart(bool);
+    in property <int> speed-index;
+    in property <int> parallel-index;
+    in property <[string]> languages;
+    in property <int> language-index;
+    callback set-language(int);
+    in property <int> hour-from;
+    in property <int> hour-until;
+    callback set-auto-update(bool);
+    callback set-pause-while-playing(bool);
+    callback set-speed(int);
+    callback set-parallel(int);
+    callback set-hours(int, int);
+    property <[string]> hours: ["0h", "1h", "2h", "3h", "4h", "5h", "6h", "7h", "8h", "9h", "10h", "11h", "12h", "13h", "14h", "15h", "16h", "17h", "18h", "19h", "20h", "21h", "22h", "23h"];
+
+    // Sem nenhuma conta, a tela de entrada cobre o resto.
+    in property <bool> signed-out;
+    property <bool> use-browser;
+    callback search(string, bool);
+    callback detect;
+    callback refresh;
+    callback answer(int);
+    callback dismiss;
+    callback login;
+    callback copied;
+    callback submit-code(string);
+    callback make-default(string);
+    callback sign-out(string);
+
+    // Medidas que acompanham o tamanho da janela.
+    property <bool> narrow: root.width < 940px;
+    property <length> side: clamp(root.width * 0.18, 244px, 320px);
+    property <length> gutter: clamp(root.width * 0.022, 16px, 48px);
+    property <length> cover-width: clamp(root.width * 0.115, 128px, 250px);
+
+    forward-focus: field;
+    function copy-login-url() {
+        if root.login-url == "" {
+            root.login();
+        } else {
+            link.select-all();
+            link.copy();
+            root.copied();
+        }
+    }
+
+    link := TextInput { visible: false; width: 0px; height: 0px; read-only: true; text: root.login-url; }
+
+    // Posição fixa: o conteúdo segue a janela, e não o contrário.
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        Rectangle {
+            height: 52px;
+            background: Theme.panel;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 16px;
+                spacing: 4px;
+                if !root.narrow: Label { text: "epic-rs"; color: Theme.dim; font-size: 14px; font-weight: 700; width: 76px; }
+                Tab { text: @tr("Biblioteca"); active: root.page <= 1; clicked => { root.page = 0; } }
+                Tab { text: @tr("Loja"); active: root.page == 4 || root.page == 6; clicked => { root.page = 4; } }
+                Tab { text: root.downloads.length > 0 ? @tr("Downloads ({})", root.downloads.length) : @tr("Downloads"); active: root.page == 2; clicked => { root.page = 2; } }
+                if !root.narrow: Tab { text: @tr("Contas"); active: root.page == 3; clicked => { root.page = 3; } }
+                Tab { text: @tr("Ajustes"); active: root.page == 5; clicked => { root.page = 5; } }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout { alignment: center; FlatButton { kind: ghost; icon: Icons.users; text: root.account-summary; clicked => { root.page = 3; } } }
+                VerticalLayout { alignment: center; FlatButton { icon: Icons.refresh; text: root.narrow ? "" : root.loading ? @tr("Atualizando…") : @tr("Atualizar lista"); enabled: !root.loading; clicked => { root.refresh(); } } }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            Rectangle {
+                width: root.side;
+                background: Theme.panel;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 10px;
+                    field := Field { placeholder: @tr("Buscar jogo"); icon: Icons.search; edited(text) => { root.search(text, root.only-installed); root.page = 0; } }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 6px;
+                        Chip { text: root.total; active: !root.only-installed; clicked => { root.search(field.text, false); } }
+                        Chip { text: root.total-installed; active: root.only-installed; clicked => { root.search(field.text, true); } }
+                    }
+                    ListView {
+                        vertical-stretch: 1;
+                        for game in root.list: Rectangle {
+                            property <bool> selected: root.page == 1 && root.detail.id == game.id;
+                            height: 34px;
+                            border-radius: 6px;
+                            background: game.header ? transparent : self.selected ? Theme.hover : row.has-hover ? Theme.raised : transparent;
+                            accessible-role: button;
+                            accessible-label: game.title;
+                            accessible-action-default => { if (!game.header) { root.open(game.id); } }
+                            if game.header: Caption { x: 4px; y: 8px; height: 26px; width: parent.width - 8px; text: game.title; }
+                            if !game.header: HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 10px;
+                                spacing: 10px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 24px; height: 24px;
+                                        border-radius: 4px;
+                                        clip: true;
+                                        background: Theme.raised;
+                                        if game.has-cover: Image { source: game.cover; width: 100%; height: 100%; image-fit: cover; opacity: game.installed ? 1 : 0.5; }
+                                    }
+                                }
+                                Label {
+                                    text: game.title;
+                                    horizontal-stretch: 1;
+                                    font-weight: game.installed ? 500 : 400;
+                                    color: game.installed || row.has-hover || selected ? Theme.text : Theme.faint;
+                                }
+                            }
+                            if selected && !game.header: Rectangle { x: 0; width: 3px; height: 18px; border-radius: 2px; background: Theme.accent; }
+                            row := TouchArea { enabled: !game.header; mouse-cursor: game.header ? default : pointer; clicked => { root.open(game.id); } }
+                        }
+                    }
+                    FlatButton {
+                        icon: Icons.scan;
+                        text: root.detecting ? @tr("Procurando nos discos…") : @tr("Detectar jogos instalados");
+                        enabled: !root.detecting;
+                        clicked => { root.detect(); }
+                    }
+                }
+                Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+
+                if root.page == 0: grid := Scroll {
+                    property <length> gap: clamp(root.width * 0.012, 12px, 24px);
+                    property <length> area: self.width - root.gutter * 2;
+                    property <int> columns: max(2, floor((area + gap) / (root.cover-width + gap)));
+                    property <length> cell: (area - gap * (columns - 1)) / columns;
+                    property <length> tall: cell * 4 / 3;
+                    property <length> band: root.hero.id == "" ? 0px : round(clamp(root.height * 0.32, 170px, 460px) / 1px) * 1px;
+                    property <length> top: band + 60px;
+                    content: top + ceil(root.games.length / columns) * (tall + gap) + root.gutter;
+
+                    if root.hero.id != "": Rectangle {
+                        y: 0;
+                        height: grid.band;
+                        clip: true;
+                        background: Theme.panel;
+                        // A arte ocupa o lado direito; o texto fica sobre o fundo liso.
+                        if root.hero.has-banner: Image {
+                            x: parent.width * 0.25;
+                            width: parent.width * 0.75;
+                            height: 100%;
+                            source: root.hero.banner;
+                            image-fit: cover;
+                        }
+                        Rectangle { background: @linear-gradient(90deg, #0e1014 25%, #0e1014b0 50%, #0e101400 85%); }
+                        Rectangle { background: @linear-gradient(180deg, #0e101400 70%, #0e1014 100%); }
+                        VerticalLayout {
+                            x: root.gutter;
+                            width: min(parent.width - root.gutter * 2, 560px);
+                            alignment: center;
+                            spacing: 8px;
+                            Caption { text: root.hero.caption; color: Theme.accent; }
+                            Text { text: root.hero.title; color: Theme.text; font-size: clamp(root.width * 0.022, 22px, 44px); font-weight: 700; overflow: elide; }
+                            Label { text: root.hero.line; color: Theme.dim; }
+                            HorizontalLayout {
+                                alignment: start;
+                                padding-top: 8px;
+                                spacing: 10px;
+                                FlatButton { kind: primary; large: true; icon: Icons.play; text: root.hero.button; enabled: root.hero.button-enabled; clicked => { root.main-action(root.hero.id); } }
+                                FlatButton { large: true; text: @tr("Detalhes"); clicked => { root.open(root.hero.id); } }
+                            }
+                        }
+                    }
+                    Picker { x: root.gutter; y: grid.band + 13px; width: min(240px, grid.area * 0.5 - 6px); options: root.groups; index: root.group-index; picked(i) => { root.pick-group(i); } }
+                    Picker { x: root.gutter + grid.area - self.width; y: grid.band + 13px; width: min(220px, grid.area * 0.5 - 6px); options: [@tr("Por nome"), @tr("Jogados por último"), @tr("Mais jogados")]; index: root.sort-index; picked(i) => { root.pick-sort(i); } }
+                    for game[index] in root.games: Cover {
+                        game: game;
+                        x: root.gutter + mod(index, grid.columns) * (grid.cell + grid.gap);
+                        y: grid.top + floor(index / grid.columns) * (grid.tall + grid.gap);
+                        width: grid.cell;
+                        height: grid.tall;
+                        clicked => { root.open(game.id); }
+                    }
+                    if root.games.length == 0: Text {
+                        x: root.gutter; y: grid.top + 20px;
+                        width: grid.area;
+                        color: Theme.dim;
+                        font-size: 15px;
+                        wrap: word-wrap;
+                        text: root.loading ? @tr("Buscando seus jogos…") : root.accounts.length == 0 ? @tr("Conecte uma conta da Epic na aba Contas.") : root.group-index == 1 ? @tr("Nenhum favorito ainda. Abra um jogo e clique na estrela.") : @tr("Nenhum jogo encontrado.");
+                    }
+                }
+
+                if root.page == 1: game-page := Scroll {
+                    content: game-body.preferred-height;
+                    game-body := VerticalLayout {
+                        width: parent.width;
+                        y: 0;
+                        alignment: start;
+                        Rectangle {
+                            height: clamp(root.height * 0.42, 190px, 640px);
+                            background: Theme.panel;
+                            clip: true;
+                            if root.detail.has-banner: Image { source: root.detail.banner; width: 100%; height: 100%; image-fit: cover; }
+                            Rectangle { background: @linear-gradient(180deg, #0e101400 35%, #0e1014 100%); }
+                            Text {
+                                x: root.gutter;
+                                y: parent.height - self.height - 12px;
+                                width: parent.width - root.gutter * 2;
+                                text: root.detail.title;
+                                color: Theme.text;
+                                font-size: clamp(root.width * 0.026, 24px, 52px);
+                                font-weight: 700;
+                                overflow: elide;
+                            }
+                        }
+                        HorizontalLayout {
+                            padding: 16px;
+                            padding-left: root.gutter;
+                            padding-right: root.gutter;
+                            spacing: 14px;
+                            FlatButton {
+                                min-width: 180px;
+                                large: true;
+                                kind: primary;
+                                text: root.detail.button;
+                                icon: root.detail.button-play ? Icons.play : root.detail.has-progress ? Icons.pause : Icons.download;
+                                enabled: root.detail.button-enabled;
+                                clicked => { root.main-action(root.detail.id); }
+                            }
+                            FlatButton { large: true; icon: root.detail.favorite ? Icons.star-full : Icons.star; accessible-label: root.detail.favorite ? @tr("Tirar dos favoritos") : @tr("Pôr nos favoritos"); clicked => { root.toggle-favorite(root.detail.id); } }
+                            if root.detail.can-cancel: FlatButton { large: true; icon: Icons.close; text: @tr("Cancelar"); clicked => { root.cancel-download(root.detail.id); } }
+                            if root.detail.play-anyway: FlatButton { large: true; text: @tr("Jogar sem atualizar"); clicked => { root.play-anyway(root.detail.id); } }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 8px;
+                                Text { text: root.detail.status; color: Theme.dim; wrap: word-wrap; }
+                                if root.detail.has-progress: Bar { value: root.detail.progress; }
+                            }
+                        }
+                        if root.addons.length > 0: HorizontalLayout {
+                            padding-left: root.gutter;
+                            padding-right: root.gutter;
+                            padding-bottom: 16px;
+                            alignment: start;
+                            Section {
+                                width: min(game-page.width - root.gutter * 2, 1100px);
+                                VerticalLayout {
+                                    padding: 16px;
+                                    spacing: 6px;
+                                    Label { text: @tr("Conteúdo adicional"); font-size: 15px; font-weight: 600; height: 28px; }
+                                    for item in root.addons: HorizontalLayout {
+                                        spacing: 12px;
+                                        height: 36px;
+                                        Label { text: item.title; horizontal-stretch: 1; }
+                                        Label { text: item.status; color: Theme.dim; horizontal-alignment: right; max-width: game-page.width * 0.35; }
+                                        if item.button != "": VerticalLayout { alignment: center; FlatButton { text: item.button; enabled: item.enabled; clicked => { root.main-action(item.id); } } }
+                                        if item.can-cancel: VerticalLayout { alignment: center; FlatButton { kind: ghost; text: @tr("Cancelar"); clicked => { root.cancel-download(item.id); } } }
+                                        if item.installed: VerticalLayout { alignment: center; FlatButton { kind: ghost; text: @tr("Desinstalar"); clicked => { root.uninstall(item.id); } } }
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: root.gutter;
+                            padding-right: root.gutter;
+                            padding-bottom: 24px;
+                            alignment: start;
+                            Section {
+                                width: min(game-page.width - root.gutter * 2, 1100px);
+                                VerticalLayout {
+                                    padding: 16px;
+                                    spacing: 6px;
+                                    if root.detail.official: Fact { name: @tr("Instalado por"); value: @tr("Launcher oficial da Epic, que também o atualiza."); }
+                                    Fact { name: @tr("Conta");
+                                        Picker { options: root.owners; index: root.owner-index; picked(i) => { root.pick-owner(root.detail.id, i); } }
+                                        Rectangle { horizontal-stretch: 1; }
+                                    }
+                                    if !root.detail.official && root.has-proton: Fact { name: @tr("Proton");
+                                        Picker { options: root.protons; index: root.proton-index; picked(i) => { root.pick-proton(root.detail.id, i); } }
+                                        Rectangle { horizontal-stretch: 1; }
+                                    }
+                                    Fact { name: @tr("Tempo de jogo"); value: root.detail.time; }
+                                    Fact { name: @tr("Coleções"); value: root.detail.collections;
+                                        if root.detail.has-collections: FlatButton { text: @tr("Escolher"); clicked => { root.choose-collections(root.detail.id); } }
+                                        collection := Field {
+                                            width: 170px;
+                                            height: 34px;
+                                            placeholder: @tr("Nova coleção");
+                                            accepted(text) => { root.toggle-collection(root.detail.id, text); collection.text = ""; }
+                                        }
+                                    }
+                                    Fact { name: @tr("Tamanho"); value: root.detail.size; }
+                                    if root.detail.installed: Fact { name: @tr("Versão"); value: root.detail.version; }
+                                    Fact { name: @tr("Pasta"); value: root.detail.folder;
+                                        if root.detail.installed: FlatButton { text: @tr("Abrir"); clicked => { root.open-folder(root.detail.id); } }
+                                        if root.detail.can-move: FlatButton { text: @tr("Alterar"); clicked => { root.choose-folder(); } }
+                                    }
+                                    if root.detail.installed: Fact { name: @tr("Saves na nuvem"); value: root.detail.saves;
+                                        FlatButton { text: @tr("Conferir"); clicked => { root.check-saves(root.detail.id); } }
+                                    }
+                                    if root.detail.installed && !root.detail.official: Fact { name: @tr("Arquivos"); value: @tr("Confere tudo e baixa de novo o que estiver errado.");
+                                        FlatButton { text: @tr("Verificar e reparar"); enabled: root.detail.can-maintain; clicked => { root.repair(root.detail.id); } }
+                                        FlatButton { text: @tr("Desinstalar"); enabled: root.detail.can-maintain; clicked => { root.uninstall(root.detail.id); } }
+                                    }
+                                }
+                            }
+                        }
+                        if root.achievements.length > 0: HorizontalLayout {
+                            padding-left: root.gutter;
+                            padding-right: root.gutter;
+                            padding-bottom: 24px;
+                            alignment: start;
+                            Section {
+                                width: min(game-page.width - root.gutter * 2, 1100px);
+                                VerticalLayout {
+                                    padding: 16px;
+                                    spacing: 10px;
+                                    HorizontalLayout {
+                                        height: 28px;
+                                        spacing: 16px;
+                                        Label { text: @tr("Conquistas"); font-size: 15px; font-weight: 600; }
+                                        VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { value: root.achievements-share; } }
+                                        Label { text: root.achievements-done; color: Theme.dim; }
+                                    }
+                                    for item in root.achievements: HorizontalLayout {
+                                        height: 48px;
+                                        spacing: 12px;
+                                        Rectangle {
+                                            width: 48px;
+                                            border-radius: 6px;
+                                            clip: true;
+                                            background: Theme.raised;
+                                            if item.has-icon: Image { width: 100%; height: 100%; source: item.icon; image-fit: cover; opacity: item.unlocked ? 1 : 0.45; }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            alignment: center;
+                                            spacing: 3px;
+                                            Label { text: item.title; font-weight: 600; color: item.unlocked ? Theme.text : Theme.dim; }
+                                            Label { text: item.description; font-size: 12px; color: Theme.dim; }
+                                        }
+                                        Label { text: item.detail; font-size: 12px; color: item.unlocked ? Theme.good : Theme.faint; horizontal-alignment: right; }
+                                    }
+                                    if root.achievements-left: HorizontalLayout { alignment: start; FlatButton { text: @tr("Mostrar mais"); clicked => { root.more-achievements(); } } }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if root.page == 2: Scroll {
+                    content: download-body.preferred-height;
+                    download-body := VerticalLayout {
+                        y: 0;
+                        width: min(parent.width, 1100px);
+                        x: 0;
+                        padding: root.gutter;
+                        spacing: 12px;
+                        alignment: start;
+                        Heading { text: @tr("Downloads"); }
+                        if root.downloads.length == 0: Label { text: @tr("Nada na fila. Abra um jogo e clique em Instalar."); color: Theme.dim; }
+                        for item in root.downloads: Section {
+                            height: 88px;
+                            HorizontalLayout {
+                                padding: 12px;
+                                spacing: 16px;
+                                Rectangle { width: 48px; border-radius: 4px; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: item.cover; image-fit: cover; } }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    spacing: 7px;
+                                    Label { text: item.title; font-weight: 600; font-size: 14px; }
+                                    Label { text: item.detail; color: Theme.dim; }
+                                    Bar { value: item.progress; }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    HorizontalLayout { spacing: 8px;
+                                    if item.blocked: FlatButton { icon: Icons.download; text: @tr("Baixar agora"); clicked => { root.download-now(item.id); } }
+                                    if !item.waiting && !item.cancelling: FlatButton { icon: item.running ? Icons.pause : Icons.play; text: item.running ? @tr("Pausar") : @tr("Continuar"); clicked => { root.toggle-download(item.id); } }
+                                    if !item.cancelling: FlatButton { kind: ghost; icon: Icons.close; text: @tr("Cancelar"); clicked => { root.cancel-download(item.id); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if root.page == 4: ShopPage {
+                    gutter: root.gutter;
+                    narrow: root.narrow;
+                    refreshing: root.loading;
+                    open-offer(id) => { Shop.open(id); root.page = 6; }
+                }
+                if root.page == 6: OfferPage { gutter: root.gutter; open-game(id) => { root.open(id); } }
+
+                if root.page == 5: Scroll {
+                    content: settings-body.preferred-height;
+                    settings-body := VerticalLayout {
+                        y: 0;
+                        x: 0;
+                        width: min(parent.width, 1100px);
+                        padding: root.gutter;
+                        spacing: 12px;
+                        alignment: start;
+                        Heading { text: @tr("Ajustes"); }
+                        Label { text: @tr("Downloads"); font-size: 17px; font-weight: 600; }
+                        Section { VerticalLayout {
+                            Setting {
+                                name: @tr("Atualizar jogos automaticamente");
+                                about: @tr("Baixa as versões novas assim que aparecem. Vale para os jogos instalados pelo epic-rs.");
+                                Switch { label: @tr("Atualizar jogos automaticamente"); on: root.auto-update; toggled(on) => { root.set-auto-update(on); } }
+                            }
+                            Setting {
+                                name: @tr("Pausar enquanto um jogo está aberto");
+                                about: @tr("Os downloads continuam sozinhos quando você fechar o jogo.");
+                                Switch { label: @tr("Pausar enquanto um jogo está aberto"); on: root.pause-while-playing; toggled(on) => { root.set-pause-while-playing(on); } }
+                            }
+                            Setting {
+                                name: @tr("Limite de velocidade");
+                                about: @tr("Dividido entre todos os downloads.");
+                                Picker { width: 150px; options: [@tr("Sem limite"), "1 MB/s", "2 MB/s", "5 MB/s", "10 MB/s", "20 MB/s", "50 MB/s"]; index: root.speed-index; picked(i) => { root.set-speed(i); } }
+                            }
+                            Setting {
+                                name: @tr("Horário para baixar");
+                                about: root.hour-from == root.hour-until ? @tr("A qualquer hora. Escolha horas diferentes para limitar.") : @tr("Fora dele os downloads esperam.");
+                                Picker { width: 82px; options: root.hours; index: root.hour-from; picked(i) => { root.set-hours(i, root.hour-until); } }
+                                Label { text: @tr("às"); width: 18px; horizontal-alignment: center; color: Theme.dim; }
+                                Picker { width: 82px; options: root.hours; index: root.hour-until; picked(i) => { root.set-hours(root.hour-from, i); } }
+                            }
+                            Setting {
+                                name: @tr("Jogos baixados ao mesmo tempo");
+                                about: @tr("Num HD, um por vez costuma terminar antes.");
+                                Picker { width: 82px; options: ["1", "2", "3"]; index: root.parallel-index; picked(i) => { root.set-parallel(i); } }
+                            }
+                        } }
+                        Label { text: @tr("Programa"); font-size: 17px; font-weight: 600; }
+                        Section { VerticalLayout {
+                            Setting {
+                                name: @tr("Idioma");
+                                about: @tr("Vale também para a loja e para os jogos que seguem o idioma do launcher.");
+                                Picker { width: 190px; options: root.languages; index: root.language-index; picked(i) => { root.set-language(i); } }
+                            }
+                            if root.has-tray: Setting {
+                                name: @tr("Fechar para a bandeja");
+                                about: @tr("Fechar a janela deixa o epic-rs funcionando, e os downloads continuam.");
+                                Switch { label: @tr("Fechar para a bandeja"); on: root.close-to-tray; toggled(on) => { root.set-close-to-tray(on); } }
+                            }
+                            Setting {
+                                name: @tr("Notificações");
+                                about: @tr("Avisa quando um download termina ou falha.");
+                                Switch { label: @tr("Notificações"); on: root.notifications; toggled(on) => { root.set-notifications(on); } }
+                            }
+                            Setting {
+                                name: @tr("Iniciar junto com o computador");
+                                about: @tr("Abre só o ícone na bandeja.");
+                                Switch { label: @tr("Iniciar junto com o computador"); on: root.autostart; toggled(on) => { root.set-autostart(on); } }
+                            }
+                        } }
+                    }
+                }
+
+                if root.page == 3: Scroll {
+                    content: account-body.preferred-height;
+                    account-body := VerticalLayout {
+                        y: 0;
+                        x: 0;
+                        width: min(parent.width, 1100px);
+                        padding: root.gutter;
+                        spacing: 12px;
+                        alignment: start;
+                        Heading { text: @tr("Contas"); }
+                        for item in root.accounts: Section {
+                            height: 68px;
+                            HorizontalLayout {
+                                padding: 14px;
+                                spacing: 14px;
+                                Rectangle { width: 40px; border-radius: 20px; background: Theme.hover; Label { text: item.initial; width: 100%; horizontal-alignment: center; font-size: 16px; font-weight: 700; color: Theme.accent; } }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    spacing: 3px;
+                                    Label { text: item.name; font-weight: 600; font-size: 14px; }
+                                    Label { text: item.is-default ? item.games + @tr("  ·  conta padrão") : item.games; color: Theme.dim; font-size: 12px; }
+                                }
+                                VerticalLayout { alignment: center; HorizontalLayout { spacing: 8px;
+                                    if !item.is-default: FlatButton { text: @tr("Tornar padrão"); clicked => { root.make-default(item.id); } }
+                                    FlatButton { kind: ghost; text: @tr("Sair"); clicked => { root.sign-out(item.id); } }
+                                } }
+                            }
+                        }
+                        Section {
+                            VerticalLayout {
+                                padding: 20px;
+                                spacing: 14px;
+                                Label { text: root.accounts.length == 0 ? @tr("Entrar na sua conta") : @tr("Entrar com outra conta"); font-size: 17px; font-weight: 600; }
+                                Text {
+                                    color: Theme.dim;
+                                    wrap: word-wrap;
+                                    text: @tr("Abre a página da própria Epic, com todas as formas de entrar: e-mail, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney e LEGO. O epic-rs não vê a sua senha.");
+                                }
+                                HorizontalLayout { alignment: start; FlatButton { kind: primary; large: true; text: root.adding ? @tr("Esperando você entrar…") : @tr("Entrar com a Epic"); enabled: !root.adding; clicked => { root.login(); } } }
+                            }
+                        }
+                        Section {
+                            BrowserLogin {
+                                adding: root.adding;
+                                code <=> root.code;
+                                copy => { root.copy-login-url(); }
+                                submit(text) => { root.submit-code(text); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.downloads.length > 0: Rectangle {
+            height: 56px;
+            background: Theme.panel;
+            Rectangle { y: 0; height: 1px; background: Theme.line; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.page = 2; } }
+            HorizontalLayout {
+                padding: 8px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 14px;
+                Rectangle { width: 40px; border-radius: 4px; clip: true; background: Theme.raised; Image { width: 100%; height: 100%; source: root.downloads[0].cover; image-fit: cover; } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        Label { text: root.downloads[0].title; font-weight: 600; horizontal-stretch: 1; }
+                        Label { text: root.downloads[0].detail; color: Theme.dim; font-size: 12px; horizontal-alignment: right; horizontal-stretch: 2; }
+                    }
+                    Bar { value: root.downloads[0].progress; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        if !root.downloads[0].waiting && !root.downloads[0].cancelling: FlatButton { icon: root.downloads[0].running ? Icons.pause : Icons.play; text: root.downloads[0].running ? @tr("Pausar") : @tr("Continuar"); clicked => { root.toggle-download(root.downloads[0].id); } }
+                        if !root.downloads[0].cancelling: FlatButton { kind: ghost; icon: Icons.close; text: root.narrow ? "" : @tr("Cancelar"); clicked => { root.cancel-download(root.downloads[0].id); } }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.signed-out: Rectangle {
+        background: #0e1014;
+        // Impede cliques no que está atrás.
+        TouchArea { }
+        if Shop.free-now.length > 0 && Shop.free-now[0].has-image: Image { width: 100%; height: 100%; source: Shop.free-now[0].image; image-fit: cover; opacity: 0.35; }
+        Rectangle { background: @linear-gradient(180deg, #0e101480 0%, #0e1014 100%); }
+        Rectangle {
+            width: min(480px, parent.width - 32px);
+            height: welcome.preferred-height;
+            background: Theme.panel;
+            border-radius: 12px;
+            drop-shadow-blur: 40px;
+            drop-shadow-color: #000000;
+            welcome := VerticalLayout {
+                VerticalLayout {
+                    padding: 28px;
+                    padding-bottom: 20px;
+                    spacing: 14px;
+                    Label { text: "epic-rs"; color: Theme.accent; font-size: 15px; font-weight: 700; }
+                    Text { text: @tr("Entre na sua conta da Epic"); color: Theme.text; font-size: 25px; font-weight: 700; wrap: word-wrap; }
+                    Text { color: Theme.dim; wrap: word-wrap; text: @tr("Use e-mail, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney ou LEGO. A senha é digitada na página da própria Epic; o epic-rs não a vê."); }
+                    FlatButton { kind: primary; large: true; text: root.adding ? @tr("Esperando você entrar…") : @tr("Entrar com a Epic"); enabled: !root.adding; clicked => { root.login(); } }
+                    if !root.use-browser: FlatButton { kind: ghost; text: @tr("Entrar pelo navegador"); clicked => { root.use-browser = true; } }
+                    if root.loading: Label { text: @tr("Procurando uma conta já conectada neste PC…"); color: Theme.faint; font-size: 12px; horizontal-alignment: center; }
+                }
+                if root.use-browser: Rectangle { height: 1px; background: Theme.line; }
+                if root.use-browser: BrowserLogin {
+                    adding: root.adding;
+                    code <=> root.code;
+                    copy => { root.copy-login-url(); }
+                    submit(text) => { root.submit-code(text); }
+                }
+            }
+        }
+    }
+
+    if root.toast != "": Rectangle {
+        x: parent.width - self.width - 20px;
+        y: parent.height - self.height - (root.downloads.length > 0 ? 76px : 20px);
+        width: min(420px, parent.width - 40px);
+        height: message.preferred-height + 28px;
+        border-radius: 8px;
+        background: Theme.raised;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #000000a0;
+        Rectangle { x: 0; width: 3px; height: parent.height - 20px; border-radius: 2px; background: root.toast-warning ? Theme.warn : Theme.good; }
+        message := Text { x: 16px; y: 14px; width: parent.width - 32px; text: root.toast; color: Theme.text; wrap: word-wrap; }
+        TouchArea { clicked => { root.dismiss(); } }
+    }
+
+    if root.question != "": Rectangle {
+        background: #000000c0;
+        // Impede cliques no que está atrás.
+        TouchArea { }
+        Rectangle {
+            width: min(480px, parent.width - 40px);
+            height: min(root.height - 40px, dialog.preferred-height);
+            background: Theme.panel;
+            border-radius: 8px;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: #000000;
+            dialog := VerticalLayout {
+                padding: 22px;
+                spacing: 8px;
+                Text { text: root.question; color: Theme.text; font-size: 16px; font-weight: 600; wrap: word-wrap; }
+                Rectangle { height: 6px; }
+                for option[index] in root.options: FlatButton {
+                    text: option;
+                    kind: index == root.suggested ? ButtonKind.primary : ButtonKind.normal;
+                    clicked => { root.answer(index); }
+                }
+            }
+        }
+    }
+}

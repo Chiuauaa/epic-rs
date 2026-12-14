@@ -1,0 +1,1978 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+# gui/ui/app.slint
+
+msgid "Prefere usar o navegador?"
+msgstr "¿Prefieres usar el navegador?"
+
+msgid "Copie o endereço, abra numa janela anônima, entre na conta e cole aqui o código que aparecer."
+msgstr "Copia la dirección, ábrela en una ventana de incógnito, inicia sesión y pega aquí el código que aparezca."
+
+msgid "Copiar endereço"
+msgstr "Copiar dirección"
+
+msgid "Código"
+msgstr "Código"
+
+msgid "Conectar"
+msgstr "Conectar"
+
+msgid "Todos os jogos"
+msgstr "Todos los juegos"
+
+msgid "Biblioteca"
+msgstr "Biblioteca"
+
+msgid "Loja"
+msgstr "Tienda"
+
+msgid "Downloads ({})"
+msgstr "Descargas ({})"
+
+msgid "Downloads"
+msgstr "Descargas"
+
+msgid "Contas"
+msgstr "Cuentas"
+
+msgid "Ajustes"
+msgstr "Ajustes"
+
+msgid "Atualizando…"
+msgstr "Actualizando…"
+
+msgid "Atualizar lista"
+msgstr "Actualizar lista"
+
+msgid "Buscar jogo"
+msgstr "Buscar juego"
+
+msgid "Procurando nos discos…"
+msgstr "Buscando en los discos…"
+
+msgid "Detectar jogos instalados"
+msgstr "Detectar juegos instalados"
+
+msgid "Detalhes"
+msgstr "Detalles"
+
+msgid "Por nome"
+msgstr "Por nombre"
+
+msgid "Jogados por último"
+msgstr "Jugados recientemente"
+
+msgid "Mais jogados"
+msgstr "Más jugados"
+
+msgid "Buscando seus jogos…"
+msgstr "Buscando tus juegos…"
+
+msgid "Conecte uma conta da Epic na aba Contas."
+msgstr "Conecta una cuenta de Epic en la pestaña Cuentas."
+
+msgid "Nenhum favorito ainda. Abra um jogo e clique na estrela."
+msgstr "Aún no hay favoritos. Abre un juego y haz clic en la estrella."
+
+msgid "Nenhum jogo encontrado."
+msgstr "No se encontró ningún juego."
+
+msgid "Tirar dos favoritos"
+msgstr "Quitar de favoritos"
+
+msgid "Pôr nos favoritos"
+msgstr "Añadir a favoritos"
+
+msgid "Cancelar"
+msgstr "Cancelar"
+
+msgid "Jogar sem atualizar"
+msgstr "Jugar sin actualizar"
+
+msgid "Conteúdo adicional"
+msgstr "Contenido adicional"
+
+msgid "Desinstalar"
+msgstr "Desinstalar"
+
+msgid "Instalado por"
+msgstr "Instalado por"
+
+msgid "Launcher oficial da Epic, que também o atualiza."
+msgstr "El launcher oficial de Epic, que también lo actualiza."
+
+msgid "Conta"
+msgstr "Cuenta"
+
+msgid "Proton"
+msgstr "Proton"
+
+msgid "Tempo de jogo"
+msgstr "Tiempo de juego"
+
+msgid "Coleções"
+msgstr "Colecciones"
+
+msgid "Escolher"
+msgstr "Elegir"
+
+msgid "Nova coleção"
+msgstr "Nueva colección"
+
+msgid "Tamanho"
+msgstr "Tamaño"
+
+msgid "Versão"
+msgstr "Versión"
+
+msgid "Pasta"
+msgstr "Carpeta"
+
+msgid "Abrir"
+msgstr "Abrir"
+
+msgid "Alterar"
+msgstr "Cambiar"
+
+msgid "Saves na nuvem"
+msgstr "Partidas en la nube"
+
+msgid "Conferir"
+msgstr "Comprobar"
+
+msgid "Arquivos"
+msgstr "Archivos"
+
+msgid "Confere tudo e baixa de novo o que estiver errado."
+msgstr "Comprueba todo y vuelve a descargar lo que esté mal."
+
+msgid "Verificar e reparar"
+msgstr "Verificar y reparar"
+
+msgid "Conquistas"
+msgstr "Logros"
+
+msgid "Mostrar mais"
+msgstr "Mostrar más"
+
+msgid "Nada na fila. Abra um jogo e clique em Instalar."
+msgstr "No hay nada en la cola. Abre un juego y haz clic en Instalar."
+
+msgid "Baixar agora"
+msgstr "Descargar ahora"
+
+msgid "Pausar"
+msgstr "Pausar"
+
+msgid "Continuar"
+msgstr "Continuar"
+
+msgid "Atualizar jogos automaticamente"
+msgstr "Actualizar juegos automáticamente"
+
+msgid "Baixa as versões novas assim que aparecem. Vale para os jogos instalados pelo epic-rs."
+msgstr "Descarga las versiones nuevas en cuanto salen. Vale para los juegos instalados por epic-rs."
+
+msgid "Pausar enquanto um jogo está aberto"
+msgstr "Pausar mientras haya un juego abierto"
+
+msgid "Os downloads continuam sozinhos quando você fechar o jogo."
+msgstr "Las descargas continúan solas cuando cierras el juego."
+
+msgid "Limite de velocidade"
+msgstr "Límite de velocidad"
+
+msgid "Dividido entre todos os downloads."
+msgstr "Se reparte entre todas las descargas."
+
+msgid "Sem limite"
+msgstr "Sin límite"
+
+msgid "Horário para baixar"
+msgstr "Horario de descarga"
+
+msgid "A qualquer hora. Escolha horas diferentes para limitar."
+msgstr "A cualquier hora. Elige horas diferentes para limitarlo."
+
+msgid "Fora dele os downloads esperam."
+msgstr "Fuera de ese horario, las descargas esperan."
+
+msgid "às"
+msgstr "a"
+
+msgid "Jogos baixados ao mesmo tempo"
+msgstr "Juegos descargados a la vez"
+
+msgid "Num HD, um por vez costuma terminar antes."
+msgstr "En un disco duro, de uno en uno suele terminar antes."
+
+msgid "Programa"
+msgstr "Programa"
+
+msgid "Idioma"
+msgstr "Idioma"
+
+msgid "Vale também para a loja e para os jogos que seguem o idioma do launcher."
+msgstr "También vale para la tienda y para los juegos que siguen el idioma del launcher."
+
+msgid "Fechar para a bandeja"
+msgstr "Cerrar a la bandeja"
+
+msgid "Fechar a janela deixa o epic-rs funcionando, e os downloads continuam."
+msgstr "Al cerrar la ventana, epic-rs sigue funcionando y las descargas continúan."
+
+msgid "Notificações"
+msgstr "Notificaciones"
+
+msgid "Avisa quando um download termina ou falha."
+msgstr "Avisa cuando una descarga termina o falla."
+
+msgid "Iniciar junto com o computador"
+msgstr "Iniciar con el ordenador"
+
+msgid "Abre só o ícone na bandeja."
+msgstr "Abre solo el icono de la bandeja."
+
+msgid "  ·  conta padrão"
+msgstr "  ·  cuenta predeterminada"
+
+msgid "Tornar padrão"
+msgstr "Hacer predeterminada"
+
+msgid "Sair"
+msgstr "Cerrar sesión"
+
+msgid "Entrar na sua conta"
+msgstr "Inicia sesión en tu cuenta"
+
+msgid "Entrar com outra conta"
+msgstr "Iniciar sesión con otra cuenta"
+
+msgid "Abre a página da própria Epic, com todas as formas de entrar: e-mail, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney e LEGO. O epic-rs não vê a sua senha."
+msgstr "Abre la página de la propia Epic, con todas las formas de iniciar sesión: correo, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney y LEGO. epic-rs no ve tu contraseña."
+
+msgid "Esperando você entrar…"
+msgstr "Esperando a que inicies sesión…"
+
+msgid "Entrar com a Epic"
+msgstr "Iniciar sesión con Epic"
+
+msgid "Entre na sua conta da Epic"
+msgstr "Inicia sesión en tu cuenta de Epic"
+
+msgid "Use e-mail, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney ou LEGO. A senha é digitada na página da própria Epic; o epic-rs não a vê."
+msgstr "Usa correo, Google, Steam, Apple, Facebook, PlayStation, Xbox, Nintendo, Disney o LEGO. La contraseña se escribe en la página de la propia Epic; epic-rs no la ve."
+
+msgid "Entrar pelo navegador"
+msgstr "Iniciar sesión desde el navegador"
+
+msgid "Procurando uma conta já conectada neste PC…"
+msgstr "Buscando una cuenta ya conectada en este PC…"
+
+# gui/ui/shop.slint
+
+msgid "Já está na sua biblioteca"
+msgstr "Ya está en tu biblioteca"
+
+msgid "Ver na loja"
+msgstr "Ver en la tienda"
+
+msgid "Resgatar"
+msgstr "Reclamar"
+
+msgid "Comprar e resgatar com"
+msgstr "Comprar y reclamar con"
+
+msgid "Loja aberta"
+msgstr "Tienda abierta"
+
+msgid "Site da Epic"
+msgstr "Sitio de Epic"
+
+msgid "Abrir o site da Epic"
+msgstr "Abrir el sitio de Epic"
+
+msgid "Buscar na loja"
+msgstr "Buscar en la tienda"
+
+msgid "Em promoção"
+msgstr "En oferta"
+
+msgid "Qualquer preço"
+msgstr "Cualquier precio"
+
+msgid "Até R$ 20"
+msgstr "Hasta R$ 20"
+
+msgid "Até R$ 50"
+msgstr "Hasta R$ 50"
+
+msgid "Até R$ 100"
+msgstr "Hasta R$ 100"
+
+msgid "Até R$ 200"
+msgstr "Hasta R$ 200"
+
+msgid "Relevância"
+msgstr "Relevancia"
+
+msgid "Mais novos"
+msgstr "Más nuevos"
+
+msgid "Mais baratos"
+msgstr "Más baratos"
+
+msgid "Nome"
+msgstr "Nombre"
+
+msgid "Limpar"
+msgstr "Limpiar"
+
+msgid "Limpar busca"
+msgstr "Limpiar búsqueda"
+
+msgid "Grátis agora"
+msgstr "Gratis ahora"
+
+msgid "Buscando…"
+msgstr "Buscando…"
+
+msgid "Nenhum jogo grátis no momento."
+msgstr "No hay juegos gratis en este momento."
+
+msgid "Em breve de graça"
+msgstr "Gratis próximamente"
+
+msgid "Tentar de novo"
+msgstr "Intentar de nuevo"
+
+msgid "Comprar e resgatar acontece na página da Epic, que abre numa janela do programa. Ao fechar, o que você pegou entra na biblioteca sozinho."
+msgstr "Comprar y reclamar se hace en la página de Epic, que se abre en una ventana del programa. Al cerrarla, lo que obtuviste entra solo en la biblioteca."
+
+msgid "Foto {}"
+msgstr "Foto {}"
+
+msgid "Ver na biblioteca"
+msgstr "Ver en la biblioteca"
+
+msgid "Com a conta"
+msgstr "Con la cuenta"
+
+msgid "Nota"
+msgstr "Nota"
+
+msgid "Lançamento"
+msgstr "Lanzamiento"
+
+msgid "Feito por"
+msgstr "Hecho por"
+
+msgid "Voltar"
+msgstr "Volver"
+
+msgid "Buscando os detalhes…"
+msgstr "Buscando los detalles…"
+
+msgid "Sobre o jogo"
+msgstr "Sobre el juego"
+
+msgid "O que o PC precisa"
+msgstr "Requisitos del PC"
+
+msgid "Mínimo"
+msgstr "Mínimo"
+
+msgid "Recomendado"
+msgstr "Recomendado"
+
+msgid "Edições e conteúdo adicional"
+msgstr "Ediciones y contenido adicional"
+
+# gui/src/app.rs
+
+msgid "Continua quando você fechar o jogo"
+msgstr "Continúa cuando cierres el juego"
+
+msgid "Começa às {}h"
+msgstr "Empieza a las {} h"
+
+msgid "Concluir"
+msgstr "Listo"
+
+msgid "Coleções de {title}"
+msgstr "Colecciones de {title}"
+
+msgid "Não consegui mudar o início: {error:#}"
+msgstr "No pude cambiar el inicio automático: {error:#}"
+
+msgid "Endereço copiado. Abra numa janela anônima do navegador."
+msgstr "Dirección copiada. Ábrela en una ventana de incógnito del navegador."
+
+msgid "Não atualizei a lista: {error:#}"
+msgstr "No pude actualizar la lista: {error:#}"
+
+msgid "A conta {name} não respondeu; mostrando a última lista. Motivo: {message}"
+msgstr "La cuenta {name} no respondió; se muestra la última lista. Motivo: {message}"
+
+msgid "Conquista desbloqueada: {}"
+msgstr "Logro desbloqueado: {}"
+
+msgid "Nenhum jogo novo encontrado nos discos."
+msgstr "No se encontraron juegos nuevos en los discos."
+
+msgid "Encontrei: {}."
+msgstr "Encontré: {}."
+
+msgid "Não consegui abrir a pasta: {error}"
+msgstr "No pude abrir la carpeta: {error}"
+
+msgid "Onde instalar os jogos?"
+msgstr "¿Dónde instalar los juegos?"
+
+msgid "Conferindo…"
+msgstr "Comprobando…"
+
+msgid "O reparo desfaz mods e outras alterações nos arquivos originais do jogo. Seus saves não são alterados. Continuar?"
+msgstr "La reparación deshace los mods y otros cambios en los archivos originales del juego. Tus partidas no se modifican. ¿Continuar?"
+
+msgid "Desinstalar e guardar os saves"
+msgstr "Desinstalar y conservar las partidas"
+
+msgid "Desinstalar e apagar os saves deste PC"
+msgstr "Desinstalar y borrar las partidas de este PC"
+
+msgid "Desinstalar {title}?"
+msgstr "¿Desinstalar {title}?"
+
+msgid "O jogo está aberto ou baixando."
+msgstr "El juego está abierto o descargándose."
+
+msgid "Desinstalando…"
+msgstr "Desinstalando…"
+
+msgid "{title} foi desinstalado."
+msgstr "{title} se desinstaló."
+
+msgid "O jogo continua instalado como estava."
+msgstr "El juego sigue instalado como estaba."
+
+msgid "O que já foi baixado será apagado."
+msgstr "Se borrará lo que ya se descargó."
+
+msgid "Cancelar o download de {title}? {consequence}"
+msgstr "¿Cancelar la descarga de {title}? {consequence}"
+
+msgid "Cancelar download"
+msgstr "Cancelar descarga"
+
+msgid "Continuar baixando"
+msgstr "Seguir descargando"
+
+msgid "Download de {title} cancelado."
+msgstr "Descarga de {title} cancelada."
+
+msgid "falha interna"
+msgstr "error interno"
+
+msgid "instalado e pronto para jogar"
+msgstr "instalado y listo para jugar"
+
+msgid "atualizado"
+msgstr "actualizado"
+
+msgid "verificado"
+msgstr "verificado"
+
+msgid "Jogo {done}."
+msgstr "Juego {done}."
+
+msgid "O download parou: {error:#}"
+msgstr "La descarga se detuvo: {error:#}"
+
+msgid "Conta {} conectada."
+msgstr "Cuenta {} conectada."
+
+msgid "A conta {} já estava conectada."
+msgstr "La cuenta {} ya estaba conectada."
+
+msgid "Sair da conta {name}? Os jogos instalados e os saves continuam no PC."
+msgstr "¿Cerrar la sesión de {name}? Los juegos instalados y las partidas se quedan en el PC."
+
+msgid "Sair da conta"
+msgstr "Cerrar la sesión"
+
+msgid "Você saiu da conta {name}."
+msgstr "Cerraste la sesión de {name}."
+
+msgid "Conta removida deste PC, mas a Epic não confirmou o fim da sessão."
+msgstr "Cuenta eliminada de este PC, pero Epic no confirmó el fin de la sesión."
+
+msgid "a pergunta ficou sem resposta"
+msgstr "la pregunta quedó sin respuesta"
+
+msgid "Todos {}"
+msgstr "Todos {}"
+
+msgid "Instalados {installed}"
+msgstr "Instalados {installed}"
+
+msgid "FAVORITOS"
+msgstr "FAVORITOS"
+
+msgid "INSTALADOS"
+msgstr "INSTALADOS"
+
+msgid "NA SUA CONTA"
+msgstr "EN TU CUENTA"
+
+msgid "{done} de {}"
+msgstr "{done} de {}"
+
+msgid "{count} jogos"
+msgstr "{count} juegos"
+
+msgid "Entrar"
+msgstr "Iniciar sesión"
+
+msgid "{} contas"
+msgstr "{} cuentas"
+
+msgid "O do sistema"
+msgstr "El del sistema"
+
+msgid "Atualização disponível"
+msgstr "Actualización disponible"
+
+msgid "Na fila"
+msgstr "En cola"
+
+msgid "Cancelando"
+msgstr "Cancelando"
+
+msgid "Em execução"
+msgstr "En ejecución"
+
+msgid "Pausado"
+msgstr "En pausa"
+
+msgid "Baixando {:.0}%"
+msgstr "Descargando {:.0}%"
+
+msgid "  ·  versão {version}"
+msgstr "  ·  versión {version}"
+
+msgid "CONTINUAR JOGANDO"
+msgstr "SEGUIR JUGANDO"
+
+msgid "PRONTO PARA JOGAR"
+msgstr "LISTO PARA JUGAR"
+
+msgid "Instalado{version}"
+msgstr "Instalado{version}"
+
+msgid "{} de jogo{version}"
+msgstr "{} de juego{version}"
+
+msgid "Grátis até {}"
+msgstr "Gratis hasta el {}"
+
+msgid "De graça a partir de {}"
+msgstr "Gratis a partir del {}"
+
+msgid "Cancelando…"
+msgstr "Cancelando…"
+
+msgid "Pausado  ·  {}"
+msgstr "En pausa  ·  {}"
+
+msgid "Finalizando…"
+msgstr "Finalizando…"
+
+msgid "Preparando…"
+msgstr "Preparando…"
+
+msgid "Desbloqueada em {}"
+msgstr "Desbloqueado el {}"
+
+msgid "Desbloqueada"
+msgstr "Desbloqueado"
+
+msgid "{:.0}% feito"
+msgstr "{:.0}% hecho"
+
+msgid "{:.0}% dos jogadores têm"
+msgstr "Lo tiene el {:.0}% de los jugadores"
+
+msgid "Quem cuida é o launcher oficial."
+msgstr "Se encarga el launcher oficial."
+
+msgid "Instale o jogo primeiro."
+msgstr "Instala el juego primero."
+
+msgid "Há uma versão nova."
+msgstr "Hay una versión nueva."
+
+msgid "Instalado"
+msgstr "Instalado"
+
+msgid "Há uma versão nova deste jogo."
+msgstr "Hay una versión nueva de este juego."
+
+msgid "baixa {}, ocupa {}"
+msgstr "descarga {}, ocupa {}"
+
+msgid "Nenhuma"
+msgstr "Ninguna"
+
+msgid "Este jogo não guarda saves na nuvem."
+msgstr "Este juego no guarda partidas en la nube."
+
+msgid "Sincronizados ao abrir e ao fechar."
+msgstr "Se sincronizan al abrir y al cerrar."
+
+msgid "Serão baixados quando você abrir o jogo."
+msgstr "Se descargarán cuando abras el juego."
+
+msgid "Nenhum save ainda."
+msgstr "Aún no hay partidas."
+
+msgid "Iguais neste PC e na nuvem."
+msgstr "Iguales en este PC y en la nube."
+
+msgid "Os da nuvem são mais novos; serão baixados ao abrir."
+msgstr "Las de la nube son más nuevas; se descargarán al abrir."
+
+msgid "Os deste PC são mais novos; serão enviados ao fechar o jogo."
+msgstr "Las de este PC son más nuevas; se enviarán al cerrar el juego."
+
+msgid "Diferentes; você escolhe qual usar ao abrir o jogo."
+msgstr "Son diferentes; eliges cuál usar al abrir el juego."
+
+msgid "não consegui abrir a janela da Epic; instale o epic-rs de novo"
+msgstr "no pude abrir la ventana de Epic; instala epic-rs de nuevo"
+
+msgid "a janela da Epic fechou com erro"
+msgstr "la ventana de Epic se cerró con un error"
+
+msgid "a janela da Epic não abriu: {reason}"
+msgstr "la ventana de Epic no se abrió: {reason}"
+
+# gui/src/app/shop.rs
+
+msgid "Destaques"
+msgstr "Destacados"
+
+msgid "Todos os gêneros"
+msgstr "Todos los géneros"
+
+msgid "Resultado da busca"
+msgstr "Resultado de la búsqueda"
+
+msgid "Nenhum jogo encontrado"
+msgstr "Ningún juego encontrado"
+
+msgid "1 jogo encontrado"
+msgstr "1 juego encontrado"
+
+msgid "{total} jogos encontrados"
+msgstr "{total} juegos encontrados"
+
+msgid "Não está à venda"
+msgstr "No está a la venta"
+
+msgid "Em breve"
+msgstr "Próximamente"
+
+msgid "Preço na página da Epic"
+msgstr "Precio en la página de Epic"
+
+msgid "Grátis"
+msgstr "Gratis"
+
+msgid "Ver na loja da Epic"
+msgstr "Ver en la tienda de Epic"
+
+msgid "Resgatar na Epic"
+msgstr "Reclamar en Epic"
+
+msgid "Comprar na Epic"
+msgstr "Comprar en Epic"
+
+msgid "Comprar na pré-venda"
+msgstr "Comprar en preventa"
+
+msgid "{developer}, publicado por {publisher}"
+msgstr "{developer}, publicado por {publisher}"
+
+msgid "Dublado e com texto"
+msgstr "Doblado y con texto"
+
+msgid "Só texto e legendas"
+msgstr "Solo texto y subtítulos"
+
+msgid "Não tem"
+msgstr "No tiene"
+
+msgid "{} de 5"
+msgstr "{} de 5"
+
+msgid "Promoção até {}"
+msgstr "Oferta hasta el {}"
+
+msgid "Sem data definida"
+msgstr "Sin fecha definida"
+
+# gui/src/covers.rs
+
+msgid "imagem inválida"
+msgstr "imagen no válida"
+
+# gui/src/desktop/linux.rs
+
+msgid "Sair do epic-rs"
+msgstr "Salir de epic-rs"
+
+msgid "não há uma bandeja neste ambiente"
+msgstr "no hay una bandeja en este entorno"
+
+msgid "pasta de configuração inválida"
+msgstr "carpeta de configuración no válida"
+
+msgid "caminho sem pasta"
+msgstr "ruta sin carpeta"
+
+# gui/src/desktop/windows.rs
+
+msgid "sem a bandeja não há como mostrar notificações"
+msgstr "sin la bandeja no se pueden mostrar notificaciones"
+
+msgid "o Windows recusou a mudança ({result})"
+msgstr "Windows rechazó el cambio ({result})"
+
+# gui/src/main.rs
+
+msgid "não consegui criar a janela"
+msgstr "no pude crear la ventana"
+
+msgid "não consegui iniciar a interface"
+msgstr "no pude iniciar la interfaz"
+
+# gui/src/single/linux.rs
+
+msgid "não consegui criar {}"
+msgstr "no pude crear {}"
+
+# gui/src/single/windows.rs
+
+msgid "não consegui reservar a janela"
+msgstr "no pude reservar la ventana"
+
+msgid "o epic-rs já está aberto, mas não respondeu"
+msgstr "epic-rs ya está abierto, pero no respondió"
+
+# gui/src/state.rs
+
+msgid "Instalar"
+msgstr "Instalar"
+
+msgid "Atualizar"
+msgstr "Actualizar"
+
+msgid "Jogar"
+msgstr "Jugar"
+
+msgid "Favoritos"
+msgstr "Favoritos"
+
+msgid "Ainda não jogado"
+msgstr "Aún no jugado"
+
+msgid "Menos de um minuto"
+msgstr "Menos de un minuto"
+
+msgid "{} min"
+msgstr "{} min"
+
+msgid "{what}. Confira a conexão com a internet."
+msgstr "{what}. Comprueba la conexión a internet."
+
+msgid "{} de {}"
+msgstr "{} de {}"
+
+msgid "  ·  {}/s  ·  faltam {}"
+msgstr "  ·  {}/s  ·  faltan {}"
+
+msgid "{seconds} s"
+msgstr "{seconds} s"
+
+msgid "{} h {:02} min"
+msgstr "{} h {:02} min"
+
+# src/accounts.rs
+
+msgid "o JSON colado está incompleto; cole só o código"
+msgstr "el JSON pegado está incompleto; pega solo el código"
+
+msgid "a página não trouxe um código; entre na sua conta e tente de novo"
+msgstr "la página no trajo un código; inicia sesión en tu cuenta e inténtalo de nuevo"
+
+msgid "isso não parece um código; copie o valor de \"authorizationCode\""
+msgstr "eso no parece un código; copia el valor de \"authorizationCode\""
+
+msgid "não consegui ler {}"
+msgstr "no pude leer {}"
+
+msgid "a conta {id} não está conectada"
+msgstr "la cuenta {id} no está conectada"
+
+msgid "{} está corrompido; rode `epic-rs account add` de novo"
+msgstr "{} está dañado; ejecuta `epic-rs account add` de nuevo"
+
+msgid "nenhuma conta conectada se chama \"{name}\"; veja `epic-rs account list`"
+msgstr "ninguna cuenta conectada se llama \"{name}\"; mira `epic-rs account list`"
+
+msgid "mais de uma conta se chama \"{name}\"; use o id mostrado em `account list`"
+msgstr "más de una cuenta se llama \"{name}\"; usa el id que muestra `account list`"
+
+msgid "o login falhou; o código vale por pouco tempo e só uma vez"
+msgstr "el inicio de sesión falló; el código dura poco y sirve una sola vez"
+
+msgid "não consegui apagar {}"
+msgstr "no pude borrar {}"
+
+msgid "a sessão expirou; rode `epic-rs account add` de novo"
+msgstr "la sesión caducó; ejecuta `epic-rs account add` de nuevo"
+
+msgid "a Epic devolveu o token de outra conta; nada foi alterado"
+msgstr "Epic devolvió el token de otra cuenta; no se cambió nada"
+
+msgid "id de conta inválido"
+msgstr "id de cuenta no válido"
+
+msgid "{} está corrompido"
+msgstr "{} está dañado"
+
+msgid "a sessão não vale mais; rode `epic-rs account add` de novo"
+msgstr "la sesión ya no es válida; ejecuta `epic-rs account add` de nuevo"
+
+# src/actions/cloud.rs
+
+msgid "nenhuma conta conectada possui {}"
+msgstr "ninguna cuenta conectada tiene {}"
+
+msgid "o jogo sumiu da biblioteca"
+msgstr "el juego desapareció de la biblioteca"
+
+msgid "a Epic não informou os dados do jogo"
+msgstr "Epic no envió los datos del juego"
+
+msgid "{} não oferece saves na nuvem."
+msgstr "{} no ofrece partidas en la nube."
+
+msgid "{}, conta {}"
+msgstr "{}, cuenta {}"
+
+msgid "Nuvem: {}"
+msgstr "Nube: {}"
+
+msgid "vazia"
+msgstr "vacía"
+
+msgid "O jogo ainda não foi aberto com esta conta; os saves são baixados ao abrir."
+msgstr "El juego aún no se ha abierto con esta cuenta; las partidas se descargan al abrirlo."
+
+msgid "No PC: {}"
+msgstr "En el PC: {}"
+
+msgid "com os saves sendo sincronizados"
+msgstr "sincronizando sus partidas"
+
+msgid "Saves enviados e conferidos: versão {version}."
+msgstr "Partidas enviadas y comprobadas: versión {version}."
+
+msgid "Nada para baixar."
+msgstr "Nada que descargar."
+
+msgid "O PC e a nuvem estão iguais."
+msgstr "El PC y la nube están iguales."
+
+msgid "A nuvem está mais nova; será baixada ao abrir o jogo."
+msgstr "La nube es más nueva; se descargará al abrir el juego."
+
+msgid "O PC está mais novo; será enviado ao fechar o jogo, ou agora com --upload."
+msgstr "El PC es más nuevo; se enviará al cerrar el juego, o ahora con --upload."
+
+msgid "Os saves do PC e da nuvem são diferentes. Para ficar com os da nuvem, use --download (os do PC vão para uma cópia); para ficar com os do PC, --upload."
+msgstr "Las partidas del PC y de la nube son diferentes. Para quedarte con las de la nube, usa --download (las del PC van a una copia); para quedarte con las del PC, --upload."
+
+msgid "sem data"
+msgstr "sin fecha"
+
+msgid "Usar os deste PC ({local})"
+msgstr "Usar las de este PC ({local})"
+
+msgid "Usar os da nuvem ({})"
+msgstr "Usar las de la nube ({})"
+
+msgid "Os saves deste PC e da nuvem são diferentes. Quais você quer usar?"
+msgstr "Las partidas de este PC y de la nube son diferentes. ¿Cuáles quieres usar?"
+
+msgid "Os saves do PC e da nuvem são diferentes; mantive os do PC."
+msgstr "Las partidas del PC y de la nube son diferentes; mantuve las del PC."
+
+msgid "Saves deste PC enviados para a nuvem."
+msgstr "Partidas de este PC enviadas a la nube."
+
+msgid "Saves enviados para a nuvem e conferidos."
+msgstr "Partidas enviadas a la nube y comprobadas."
+
+msgid "Não enviei os saves: os do PC e os da nuvem são diferentes. Veja `epic-rs saves`."
+msgstr "No envié las partidas: las del PC y las de la nube son diferentes. Mira `epic-rs saves`."
+
+msgid "Saves da nuvem baixados e conferidos."
+msgstr "Partidas de la nube descargadas y comprobadas."
+
+msgid "Cópia dos anteriores: {}"
+msgstr "Copia de las anteriores: {}"
+
+# src/actions/detect.rs
+
+msgid "{} tem um jogo que nenhuma conta conectada possui."
+msgstr "{} tiene un juego que ninguna cuenta conectada posee."
+
+msgid "Não consegui assumir {title}: {error:#}"
+msgstr "No pude asumir {title}: {error:#}"
+
+# src/actions/games.rs
+
+msgid "nenhuma conta possui este jogo"
+msgstr "ninguna cuenta tiene este juego"
+
+msgid "{} já está instalado em {}; use `epic-rs update` para atualizar."
+msgstr "{} ya está instalado en {}; usa `epic-rs update` para actualizarlo."
+
+msgid "sem jogo"
+msgstr "sin juego"
+
+msgid "{} já é a pasta de {}"
+msgstr "{} ya es la carpeta de {}"
+
+msgid "Download de {}; ocupa {}. Se parar no meio, repita o comando para continuar."
+msgstr "Descarga de {}; ocupa {}. Si se detiene a la mitad, repite el comando para continuar."
+
+msgid "{} instalado e conferido."
+msgstr "{} instalado y comprobado."
+
+msgid "nenhuma conta tem o jogo de {title}"
+msgstr "ninguna cuenta tiene el juego de {title}"
+
+msgid "{} foi instalado pelo launcher oficial; baixe {title} por ele"
+msgstr "{} lo instaló el launcher oficial; descarga {title} desde él"
+
+msgid "instale {} antes de {title}"
+msgstr "instala {} antes de {title}"
+
+msgid "quem baixa este jogo é o launcher oficial"
+msgstr "este juego lo descarga el launcher oficial"
+
+msgid "com o download sendo cancelado"
+msgstr "cancelando su descarga"
+
+msgid "o download já tinha terminado; continue para concluir a instalação"
+msgstr "la descarga ya había terminado; continúa para completar la instalación"
+
+msgid "Download de {} cancelado."
+msgstr "Descarga de {} cancelada."
+
+msgid "pasta inválida"
+msgstr "carpeta no válida"
+
+msgid "não achei {}; o disco está conectado?"
+msgstr "no encontré {}; ¿está conectado el disco?"
+
+msgid "{}: {done} de {} conquistas de {}."
+msgstr "{}: {done} de {} logros de {}."
+
+msgid "{} foi instalado pelo launcher oficial; desinstale por ele"
+msgstr "{} lo instaló el launcher oficial; desinstálalo desde él"
+
+msgid "sendo desinstalado"
+msgstr "desinstalándose"
+
+msgid "{} desinstalado."
+msgstr "{} desinstalado."
+
+msgid "Apaguei as cópias de saves do epic-rs. Os que o jogo deixou na sua pasta de usuário continuam lá."
+msgstr "Borré las copias de partidas de epic-rs. Las que el juego dejó en tu carpeta de usuario siguen ahí."
+
+msgid "Sobraram {} em {}: são arquivos que não vieram com o jogo, como mods."
+msgstr "Quedaron {} en {}: son archivos que no venían con el juego, como mods."
+
+msgid "sendo instalado ou atualizado"
+msgstr "instalándose o actualizándose"
+
+msgid "{} é cuidado pelo launcher oficial; use-o para isso"
+msgstr "{} lo gestiona el launcher oficial; úsalo para eso"
+
+msgid "a instalação de {} não terminou; repita `epic-rs install`"
+msgstr "la instalación de {} no terminó; repite `epic-rs install`"
+
+msgid "a atualização de {} parou no meio; rode `epic-rs update` para terminar"
+msgstr "la actualización de {} se detuvo a la mitad; ejecuta `epic-rs update` para terminar"
+
+msgid "Conferindo {} ({})..."
+msgstr "Comprobando {} ({})..."
+
+msgid "falta "
+msgstr "falta "
+
+msgid "mudou "
+msgstr "cambió "
+
+msgid "{} de {} arquivos com problema; `epic-rs repair` baixa de novo"
+msgstr "{} de {} archivos con problemas; `epic-rs repair` los descarga de nuevo"
+
+msgid "Os {} arquivos estão certos."
+msgstr "Los {} archivos están bien."
+
+msgid "Nada para reparar."
+msgstr "Nada que reparar."
+
+msgid "{count} arquivo(s) de {} reparado(s)."
+msgstr "{count} archivo(s) de {} reparado(s)."
+
+msgid "Nenhum jogo instalado pelo epic-rs."
+msgstr "Ningún juego instalado por epic-rs."
+
+msgid "{failures} jogo(s) não foram atualizados"
+msgstr "{failures} juego(s) no se actualizaron"
+
+msgid "quem atualiza este jogo é o launcher oficial"
+msgstr "este juego lo actualiza el launcher oficial"
+
+msgid "a instalação não terminou; repita `epic-rs install`"
+msgstr "la instalación no terminó; repite `epic-rs install`"
+
+msgid "{} está em dia ({})."
+msgstr "{} está al día ({})."
+
+msgid "{}: {} → {}, até {} para baixar."
+msgstr "{}: {} → {}, hasta {} por descargar."
+
+msgid "{} atualizado."
+msgstr "{} actualizado."
+
+# src/actions/mod.rs
+
+msgid "o cofre de senhas não respondeu"
+msgstr "el almacén de contraseñas no respondió"
+
+msgid "Conta {} conectada pelo launcher oficial."
+msgstr "Cuenta {} conectada por el launcher oficial."
+
+# src/actions/play.rs
+
+msgid "{} é um complemento; abra o jogo dele"
+msgstr "{} es un complemento; abre su juego"
+
+msgid "Abrindo {} com a conta {player}."
+msgstr "Abriendo {} con la cuenta {player}."
+
+msgid "Abrindo {} com a conta {player} e {}."
+msgstr "Abriendo {} con la cuenta {player} y {}."
+
+msgid "Preparando o Proton para este jogo; só na primeira vez..."
+msgstr "Preparando Proton para este juego; solo la primera vez..."
+
+msgid "Havia saves que o epic-rs não sabe de que conta são; guardei em {}."
+msgstr "Había partidas que epic-rs no sabe de qué cuenta son; las guardé en {}."
+
+msgid "Não sincronizei os saves: {error:#}"
+msgstr "No sincronicé las partidas: {error:#}"
+
+msgid "Cancelado; nada foi alterado."
+msgstr "Cancelado; no se cambió nada."
+
+msgid "Não guardei o tempo de jogo: {error:#}"
+msgstr "No guardé el tiempo de juego: {error:#}"
+
+msgid "Não anotei de quem são os saves: {error:#}"
+msgstr "No anoté de quién son las partidas: {error:#}"
+
+msgid "{} foi fechado."
+msgstr "{} se cerró."
+
+msgid "Os saves ficaram só no PC: {error:#}"
+msgstr "Las partidas quedaron solo en el PC: {error:#}"
+
+msgid "Ele devolveu um código de saída ({status}). Se fechou sozinho, veja {}"
+msgstr "Devolvió un código de salida ({status}). Si se cerró solo, mira {}"
+
+msgid "o jogo precisa estar instalado pelo epic-rs"
+msgstr "el juego tiene que estar instalado por epic-rs"
+
+msgid "a conta {name} não possui este jogo"
+msgstr "la cuenta {name} no tiene este juego"
+
+msgid "A conta {name}, usada da última vez, não está disponível."
+msgstr "La cuenta {name}, usada la última vez, no está disponible."
+
+msgid "Com qual conta?"
+msgstr "¿Con qué cuenta?"
+
+msgid "não achei esse Proton; há: {}"
+msgstr "no encontré ese Proton; hay: {}"
+
+msgid "nenhum Proton instalado; instale um pela Steam ou o proton-ge-custom"
+msgstr "ningún Proton instalado; instala uno desde Steam o proton-ge-custom"
+
+msgid "Com qual Proton?"
+msgstr "¿Con qué Proton?"
+
+# src/api/account.rs
+
+msgid "a Epic recusou o pedido (HTTP {status}, {code})"
+msgstr "Epic rechazó la solicitud (HTTP {status}, {code})"
+
+msgid "não consegui falar com a Epic"
+msgstr "no pude comunicarme con Epic"
+
+msgid "a Epic respondeu num formato inesperado"
+msgstr "Epic respondió en un formato inesperado"
+
+msgid "sem código de erro"
+msgstr "sin código de error"
+
+# src/api/achievements.rs
+
+msgid "Conquista secreta"
+msgstr "Logro secreto"
+
+msgid "Continue jogando para descobrir."
+msgstr "Sigue jugando para descubrirlo."
+
+msgid "a Epic não mostrou as conquistas desta conta"
+msgstr "Epic no mostró los logros de esta cuenta"
+
+msgid "as conquistas vieram num formato inesperado"
+msgstr "los logros llegaron en un formato inesperado"
+
+# src/api/catalog.rs
+
+msgid "não consegui consultar o catálogo"
+msgstr "no pude consultar el catálogo"
+
+msgid "o catálogo recusou o pedido"
+msgstr "el catálogo rechazó la solicitud"
+
+msgid "o catálogo respondeu num formato inesperado"
+msgstr "el catálogo respondió en un formato inesperado"
+
+# src/api/graphql.rs
+
+msgid "a sessão da conta é inválida"
+msgstr "la sesión de la cuenta no es válida"
+
+msgid "não consegui falar com a loja"
+msgstr "no pude comunicarme con la tienda"
+
+msgid "a loja recusou a consulta"
+msgstr "la tienda rechazó la consulta"
+
+msgid "a loja respondeu num formato inesperado"
+msgstr "la tienda respondió en un formato inesperado"
+
+# src/api/launcher.rs
+
+msgid "endereço do serviço inválido"
+msgstr "dirección del servicio no válida"
+
+msgid "não consegui falar com o serviço de downloads"
+msgstr "no pude comunicarme con el servicio de descargas"
+
+msgid "a Epic não oferece download para Windows de {}"
+msgstr "Epic no ofrece descarga para Windows de {}"
+
+msgid "o serviço de downloads recusou o pedido"
+msgstr "el servicio de descargas rechazó la solicitud"
+
+msgid "o serviço de downloads respondeu num formato inesperado"
+msgstr "el servicio de descargas respondió en un formato inesperado"
+
+msgid "a Epic não informou nenhuma versão do jogo"
+msgstr "Epic no indicó ninguna versión del juego"
+
+msgid "nenhum servidor entregou o manifest"
+msgstr "ningún servidor entregó el manifest"
+
+msgid "a Epic não informou onde está o manifest"
+msgstr "Epic no indicó dónde está el manifest"
+
+msgid "endereço de manifest inválido"
+msgstr "dirección de manifest no válida"
+
+msgid "o manifest baixado está corrompido"
+msgstr "el manifest descargado está dañado"
+
+# src/api/library.rs
+
+msgid "endereço da biblioteca inválido"
+msgstr "dirección de la biblioteca no válida"
+
+msgid "não consegui falar com o serviço de biblioteca"
+msgstr "no pude comunicarme con el servicio de biblioteca"
+
+msgid "a biblioteca recusou o pedido"
+msgstr "la biblioteca rechazó la solicitud"
+
+msgid "a biblioteca respondeu num formato inesperado"
+msgstr "la biblioteca respondió en un formato inesperado"
+
+msgid "a biblioteca repetiu a mesma página; a lista ficaria incompleta"
+msgstr "la biblioteca repitió la misma página; la lista quedaría incompleta"
+
+# src/api/ownership.rs
+
+msgid "não consegui pedir o comprovante de posse"
+msgstr "no pude pedir el comprobante de propiedad"
+
+msgid "a Epic recusou o comprovante de posse"
+msgstr "Epic rechazó el comprobante de propiedad"
+
+msgid "a Epic devolveu um comprovante de posse vazio"
+msgstr "Epic devolvió un comprobante de propiedad vacío"
+
+# src/api/playtime.rs
+
+msgid "não consegui consultar o tempo de jogo"
+msgstr "no pude consultar el tiempo de juego"
+
+msgid "a Epic recusou a consulta do tempo de jogo"
+msgstr "Epic rechazó la consulta del tiempo de juego"
+
+msgid "o tempo de jogo veio num formato inesperado"
+msgstr "el tiempo de juego llegó en un formato inesperado"
+
+# src/api/saves.rs
+
+msgid "não consegui falar com a nuvem de saves"
+msgstr "no pude comunicarme con la nube de partidas"
+
+msgid "a nuvem de saves recusou o envio"
+msgstr "la nube de partidas rechazó el envío"
+
+msgid "a nuvem de saves respondeu num formato inesperado"
+msgstr "la nube de partidas respondió en un formato inesperado"
+
+msgid "a nuvem não autorizou o envio de uma parte"
+msgstr "la nube no autorizó el envío de una parte"
+
+msgid "o envio do save falhou"
+msgstr "el envío de la partida falló"
+
+msgid "a nuvem de saves recusou o pedido"
+msgstr "la nube de partidas rechazó la solicitud"
+
+msgid "falta uma parte deste save na nuvem"
+msgstr "falta una parte de esta partida en la nube"
+
+msgid "não consegui baixar o save"
+msgstr "no pude descargar la partida"
+
+# src/api/shop.rs
+
+msgid "Mais vendidos"
+msgstr "Más vendidos"
+
+msgid "Lançamentos em alta"
+msgstr "Lanzamientos en tendencia"
+
+msgid "Mais bem avaliados"
+msgstr "Mejor valorados"
+
+msgid "Mais aguardados"
+msgstr "Más esperados"
+
+msgid "a loja não mostrou esta lista"
+msgstr "la tienda no mostró esta lista"
+
+msgid "a loja não respondeu à busca"
+msgstr "la tienda no respondió a la búsqueda"
+
+msgid "a loja não tem mais esta página"
+msgstr "la tienda ya no tiene esta página"
+
+msgid "Sistema"
+msgstr "Sistema"
+
+msgid "Processador"
+msgstr "Procesador"
+
+msgid "Memória"
+msgstr "Memoria"
+
+msgid "Espaço"
+msgstr "Espacio"
+
+msgid "Placa de vídeo"
+msgstr "Tarjeta gráfica"
+
+msgid "Som"
+msgstr "Sonido"
+
+msgid "Observações"
+msgstr "Observaciones"
+
+msgid "Ação"
+msgstr "Acción"
+
+msgid "Aventura"
+msgstr "Aventura"
+
+msgid "RPG"
+msgstr "RPG"
+
+msgid "Tiro"
+msgstr "Disparos"
+
+msgid "Estratégia"
+msgstr "Estrategia"
+
+msgid "Simulação"
+msgstr "Simulación"
+
+msgid "Sobrevivência"
+msgstr "Supervivencia"
+
+msgid "Indie"
+msgstr "Indie"
+
+msgid "Casual"
+msgstr "Casual"
+
+msgid "Cooperativo"
+msgstr "Cooperativo"
+
+# src/api/store.rs
+
+msgid "a loja recusou o pedido"
+msgstr "la tienda rechazó la solicitud"
+
+# src/cli.rs
+
+msgid "Cliente não oficial da Epic Games Store para Linux."
+msgstr "Cliente no oficial de Epic Games Store para Linux."
+
+msgid "Mostra detalhes do que está acontecendo"
+msgstr "Muestra detalles de lo que está pasando"
+
+msgid "Gerencia as contas da Epic"
+msgstr "Gestiona las cuentas de Epic"
+
+msgid "Lista os jogos de todas as contas"
+msgstr "Lista los juegos de todas las cuentas"
+
+msgid "Instala um jogo, ou continua de onde parou"
+msgstr "Instala un juego, o continúa donde se detuvo"
+
+msgid "Nome do jogo, um trecho dele ou o código"
+msgstr "Nombre del juego, una parte o el código"
+
+msgid "Pasta dos jogos; fica lembrada para os próximos"
+msgstr "Carpeta de los juegos; se recuerda para los próximos"
+
+msgid "Downloads simultâneos"
+msgstr "Descargas simultáneas"
+
+msgid "Acha jogos da Epic que já estão no disco"
+msgstr "Encuentra juegos de Epic que ya están en el disco"
+
+msgid "Procura só nesta pasta e nas conhecidas; sem nada, em todos os discos"
+msgstr "Busca solo en esta carpeta y en las conocidas; sin nada, en todos los discos"
+
+msgid "Abre um jogo instalado"
+msgstr "Abre un juego instalado"
+
+msgid "Nome ou id da conta"
+msgstr "Nombre o id de la cuenta"
+
+msgid "Nome do Proton, um trecho dele ou a pasta"
+msgstr "Nombre del Proton, una parte o la carpeta"
+
+msgid "Pergunta de novo a conta e o Proton"
+msgstr "Pregunta de nuevo la cuenta y el Proton"
+
+msgid "Compara os saves do PC com os da nuvem da Epic"
+msgstr "Compara las partidas del PC con las de la nube de Epic"
+
+msgid "Troca os saves do PC pelos da nuvem, guardando uma cópia"
+msgstr "Cambia las partidas del PC por las de la nube, guardando una copia"
+
+msgid "Envia os saves do PC como a versão mais nova; as antigas continuam na nuvem"
+msgstr "Envía las partidas del PC como la versión más nueva; las antiguas siguen en la nube"
+
+msgid "Confere os arquivos de um jogo instalado, sem alterar nada"
+msgstr "Comprueba los archivos de un juego instalado, sin cambiar nada"
+
+msgid "Confere e baixa de novo os arquivos que faltam ou mudaram"
+msgstr "Comprueba y descarga de nuevo los archivos que faltan o cambiaron"
+
+msgid "Atualiza um jogo, ou todos os instalados"
+msgstr "Actualiza un juego, o todos los instalados"
+
+msgid "Nome do jogo, um trecho dele ou o código; sem nada, atualiza todos"
+msgstr "Nombre del juego, una parte o el código; sin nada, actualiza todos"
+
+msgid "Só mostra o que há para atualizar"
+msgstr "Solo muestra lo que hay para actualizar"
+
+msgid "Mostra as conquistas de um jogo"
+msgstr "Muestra los logros de un juego"
+
+msgid "Nome ou id da conta; sem isto, a padrão ou a primeira que tem o jogo"
+msgstr "Nombre o id de la cuenta; sin esto, la predeterminada o la primera que tiene el juego"
+
+msgid "Apaga um jogo instalado; os saves ficam, a não ser com --saves"
+msgstr "Borra un juego instalado; las partidas se quedan, salvo con --saves"
+
+msgid "Apaga também os saves e as configurações deste PC"
+msgstr "Borra también las partidas y los ajustes de este PC"
+
+msgid "Desiste de um download interrompido e apaga o que já foi baixado"
+msgstr "Abandona una descarga interrumpida y borra lo ya descargado"
+
+msgid "Mostra a versão, o tamanho e os arquivos de um jogo, sem instalar"
+msgstr "Muestra la versión, el tamaño y los archivos de un juego, sin instalarlo"
+
+msgid "Lista todos os arquivos"
+msgstr "Lista todos los archivos"
+
+msgid "Conecta uma conta (ou reconecta uma que expirou)"
+msgstr "Conecta una cuenta (o reconecta una que caducó)"
+
+msgid "Só mostra o endereço, sem abrir o navegador"
+msgstr "Solo muestra la dirección, sin abrir el navegador"
+
+msgid "Importa a conta do launcher oficial da Epic (EGL v2)"
+msgstr "Importa la cuenta del launcher oficial de Epic (EGL v2)"
+
+msgid "Mostra as contas e confirma se as sessões valem"
+msgstr "Muestra las cuentas y confirma si las sesiones son válidas"
+
+msgid "Renova os tokens agora, mesmo que ainda valham"
+msgstr "Renueva los tokens ahora, aunque aún sean válidos"
+
+msgid "Define a conta padrão"
+msgstr "Define la cuenta predeterminada"
+
+msgid "Encerra a sessão e apaga o token de uma conta"
+msgstr "Cierra la sesión y borra el token de una cuenta"
+
+# src/config.rs
+
+msgid "o Windows não definiu {windows}"
+msgstr "Windows no definió {windows}"
+
+msgid "não encontrei a pasta do usuário ({variable} não está definida)"
+msgstr "no encontré la carpeta del usuario ({variable} no está definida)"
+
+# src/detect.rs
+
+msgid "uma atualização parou no meio"
+msgstr "una actualización se detuvo a la mitad"
+
+msgid "falta o programa do jogo"
+msgstr "falta el programa del juego"
+
+msgid "a pasta não diz qual é o jogo"
+msgstr "la carpeta no dice qué juego es"
+
+# src/download/chunk.rs
+
+msgid "manifest antigo demais (versão {manifest_version})"
+msgstr "manifest demasiado antiguo (versión {manifest_version})"
+
+msgid "nenhum servidor de download"
+msgstr "ningún servidor de descarga"
+
+msgid "não consegui baixar o chunk {}"
+msgstr "no pude descargar el chunk {}"
+
+msgid "chunk cortado no cabeçalho"
+msgstr "chunk cortado en la cabecera"
+
+msgid "isso não é um chunk"
+msgstr "eso no es un chunk"
+
+msgid "veio o chunk errado"
+msgstr "llegó el chunk equivocado"
+
+msgid "chunk criptografado"
+msgstr "chunk cifrado"
+
+msgid "chunk cortado"
+msgstr "chunk cortado"
+
+msgid "chunk com tamanho errado"
+msgstr "chunk con tamaño incorrecto"
+
+msgid "não consegui descomprimir o chunk"
+msgstr "no pude descomprimir el chunk"
+
+msgid "chunk maior que o esperado"
+msgstr "chunk mayor de lo esperado"
+
+msgid "chunk corrompido"
+msgstr "chunk dañado"
+
+# src/download/install.rs
+
+msgid "código de complemento inválido: {app_name:?}"
+msgstr "código de complemento no válido: {app_name:?}"
+
+msgid "há arquivos que continuam corrompidos depois de {ROUNDS} tentativas; confira o disco"
+msgstr "hay archivos que siguen dañados después de {ROUNDS} intentos; revisa el disco"
+
+msgid "os arquivos já estão sendo trocados; deixe terminar, falta pouco"
+msgstr "los archivos ya se están cambiando; deja que termine, falta poco"
+
+msgid "{} não é cuidada pelo epic-rs; não vou mexer nela"
+msgstr "{} no la gestiona epic-rs; no voy a tocarla"
+
+msgid "este jogo já está sendo instalado ou atualizado"
+msgstr "este juego ya se está instalando o actualizando"
+
+msgid "instale o jogo antes do complemento"
+msgstr "instala el juego antes del complemento"
+
+msgid "{} já existe e não foi criada pelo epic-rs; não vou mexer nela"
+msgstr "{} ya existe y no la creó epic-rs; no voy a tocarla"
+
+msgid "falta espaço em {}: precisa de {:.1} GB e há {:.1} GB livres"
+msgstr "falta espacio en {}: necesita {:.1} GB y hay {:.1} GB libres"
+
+msgid "o chunk {guid} é menor que o esperado"
+msgstr "el chunk {guid} es menor de lo esperado"
+
+msgid "não consegui gravar {:?}"
+msgstr "no pude escribir {:?}"
+
+msgid "não consegui gravar {}"
+msgstr "no pude escribir {}"
+
+msgid "não consegui gravar o diário"
+msgstr "no pude escribir el diario"
+
+msgid "{:?} é um atalho, o que ainda não é suportado"
+msgstr "{:?} es un enlace, lo que aún no es compatible"
+
+msgid "o jogo usa um nome reservado: {path:?}"
+msgstr "el juego usa un nombre reservado: {path:?}"
+
+msgid "dois arquivos só diferem em maiúsculas: {path:?}"
+msgstr "dos archivos solo difieren en mayúsculas: {path:?}"
+
+# src/egl_import.rs
+
+msgid "não achei as credenciais do launcher no keyring; ele está instalado e logado?"
+msgstr "no encontré las credenciales del launcher en el keyring; ¿está instalado y con la sesión iniciada?"
+
+msgid "as credenciais do launcher estão num formato inesperado"
+msgstr "las credenciales del launcher están en un formato inesperado"
+
+msgid "timestamp inválido nas credenciais do launcher"
+msgstr "timestamp no válido en las credenciales del launcher"
+
+msgid "no Windows não dá para aproveitar o login do launcher oficial; entre na conta pela janela ou com `epic-rs account add`"
+msgstr "en Windows no se puede aprovechar la sesión del launcher oficial; inicia sesión desde la ventana o con `epic-rs account add`"
+
+msgid "não consegui rodar secret-tool; instale libsecret"
+msgstr "no pude ejecutar secret-tool; instala libsecret"
+
+msgid "secret-tool não encontrou as credenciais (service={service})"
+msgstr "secret-tool no encontró las credenciales (service={service})"
+
+msgid "as credenciais do keyring não são UTF-8 válido"
+msgstr "las credenciales del keyring no son UTF-8 válido"
+
+# src/launch/mod.rs
+
+msgid "aspas sem fechar nos argumentos do jogo"
+msgstr "comillas sin cerrar en los argumentos del juego"
+
+msgid "{} não tem um executável para abrir"
+msgstr "{} no tiene un ejecutable para abrir"
+
+msgid "executável fora da pasta do jogo"
+msgstr "ejecutable fuera de la carpeta del juego"
+
+msgid "não achei {wanted} em {}"
+msgstr "no encontré {wanted} en {}"
+
+msgid "{} já está {state}"
+msgstr "{} ya está {state}"
+
+msgid "{} já está aberto"
+msgstr "{} ya está abierto"
+
+msgid "código inválido: {id:?}"
+msgstr "código no válido: {id:?}"
+
+# src/launch/proton_home.rs
+
+msgid "a pasta do jogo não tem uma pasta acima"
+msgstr "la carpeta del juego no tiene una carpeta superior"
+
+msgid "aberto com a conta {player}"
+msgstr "abierto con la cuenta {player}"
+
+msgid "não consegui rodar umu-run; instale o umu-launcher"
+msgstr "no pude ejecutar umu-run; instala umu-launcher"
+
+msgid "o Proton não conseguiu preparar o jogo; veja {}"
+msgstr "Proton no pudo preparar el juego; mira {}"
+
+msgid "executável sem pasta"
+msgstr "ejecutable sin carpeta"
+
+msgid "não consegui rodar {}"
+msgstr "no pude ejecutar {}"
+
+# src/launch/windows_home.rs
+
+msgid "este jogo pede permissão de administrador; abra o epic-rs como administrador"
+msgstr "este juego pide permiso de administrador; abre epic-rs como administrador"
+
+msgid "não consegui abrir {}"
+msgstr "no pude abrir {}"
+
+# src/library.rs
+
+msgid "diga o nome do jogo"
+msgstr "di el nombre del juego"
+
+msgid "mais de um jogo combina com \"{query}\"; use o código entre parênteses:\n{}"
+msgstr "más de un juego coincide con \"{query}\"; usa el código entre paréntesis:\n{}"
+
+msgid "nenhum jogo seu combina com \"{query}\"; veja `epic-rs list`"
+msgstr "ninguno de tus juegos coincide con \"{query}\"; mira `epic-rs list`"
+
+# src/main.rs
+
+msgid "Conta padrão: {account}."
+msgstr "Cuenta predeterminada: {account}."
+
+msgid "Nenhum jogo novo encontrado."
+msgstr "No se encontró ningún juego nuevo."
+
+msgid "Encontrado: {title}"
+msgstr "Encontrado: {title}"
+
+msgid "1. Entre na conta neste endereço:\n\n   {url}\n"
+msgstr "1. Inicia sesión en la cuenta en esta dirección:\n\n   {url}\n"
+
+msgid "   Para conectar OUTRA conta, abra-o numa janela anônima.\n"
+msgstr "   Para conectar OTRA cuenta, ábrela en una ventana de incógnito.\n"
+
+msgid "   (Não consegui abrir o navegador; abra o endereço à mão.)\n"
+msgstr "   (No pude abrir el navegador; abre la dirección a mano.)\n"
+
+msgid "2. No fim aparece um texto com \"authorizationCode\". Copie só o valor dele.\n"
+msgstr "2. Al final aparece un texto con \"authorizationCode\". Copia solo su valor.\n"
+
+msgid "Conta {name} conectada."
+msgstr "Cuenta {name} conectada."
+
+msgid "A conta {name} já estava conectada; a sessão dela foi renovada."
+msgstr "La cuenta {name} ya estaba conectada; se renovó su sesión."
+
+msgid "Se você queria outra conta, repita numa janela anônima."
+msgstr "Si querías otra cuenta, repite en una ventana de incógnito."
+
+msgid "não consegui importar a conta do launcher oficial"
+msgstr "no pude importar la cuenta del launcher oficial"
+
+msgid "Conta {name} importada do launcher oficial."
+msgstr "Cuenta {name} importada del launcher oficial."
+
+msgid "A conta {name} já estava conectada; o token foi atualizado."
+msgstr "La cuenta {name} ya estaba conectada; se actualizó el token."
+
+msgid "A conta {name} já estava conectada e em dia."
+msgstr "La cuenta {name} ya estaba conectada y al día."
+
+msgid "Nenhuma conta conectada; rode `epic-rs account add` ou `epic-rs account import`."
+msgstr "Ninguna cuenta conectada; ejecuta `epic-rs account add` o `epic-rs account import`."
+
+msgid "    conectada; token até {}, renovável até {}"
+msgstr "    conectada; token hasta {}, renovable hasta {}"
+
+msgid "    problema: {error:#}"
+msgstr "    problema: {error:#}"
+
+msgid "\n* conta padrão"
+msgstr "\n* cuenta predeterminada"
+
+msgid "{failures} conta(s) com problema"
+msgstr "{failures} cuenta(s) con problemas"
+
+msgid "Buscando jogos...\n"
+msgstr "Buscando juegos...\n"
+
+msgid "Nenhum jogo na biblioteca."
+msgstr "Ningún juego en la biblioteca."
+
+msgid "JOGO"
+msgstr "JUEGO"
+
+msgid "CONTAS"
+msgstr "CUENTAS"
+
+msgid "\n{} jogos. Contas: {}."
+msgstr "\n{} juegos. Cuentas: {}."
+
+msgid "Versão:      {}"
+msgstr "Versión:     {}"
+
+msgid "Executável:  {}"
+msgstr "Ejecutable:  {}"
+
+msgid "Download:    {}"
+msgstr "Descarga:    {}"
+
+msgid "Instalado:   {}"
+msgstr "Instalado:   {}"
+
+msgid "Arquivos:    {}"
+msgstr "Archivos:    {}"
+
+msgid "Sessão encerrada e token apagado."
+msgstr "Sesión cerrada y token borrado."
+
+msgid "Token apagado deste computador, mas a Epic não confirmou o fim da sessão."
+msgstr "Token borrado de este ordenador, pero Epic no confirmó el fin de la sesión."
+
+msgid "Você ficou sem conta padrão; escolha uma com `epic-rs account default`."
+msgstr "Te quedaste sin cuenta predeterminada; elige una con `epic-rs account default`."
+
+msgid "Cole o código aqui (ele não aparece) e tecle Enter: "
+msgstr "Pega el código aquí (no se muestra) y pulsa Enter: "
+
+msgid "não consegui ler o código"
+msgstr "no pude leer el código"
+
+# src/manifest/binary.rs
+
+msgid "cabeçalho cortado"
+msgstr "cabecera cortada"
+
+msgid "manifest criptografado"
+msgstr "manifest cifrado"
+
+msgid "não consegui descomprimir"
+msgstr "no pude descomprimir"
+
+msgid "tamanho não confere"
+msgstr "el tamaño no coincide"
+
+msgid "o SHA-1 não confere"
+msgstr "el SHA-1 no coincide"
+
+msgid "seção de informações"
+msgstr "sección de información"
+
+msgid "seção de chunks"
+msgstr "sección de chunks"
+
+msgid "seção de arquivos"
+msgstr "sección de archivos"
+
+msgid "jogo sem chunks não é suportado"
+msgstr "los juegos sin chunks no son compatibles"
+
+msgid "os dados acabaram antes da hora"
+msgstr "los datos terminaron antes de tiempo"
+
+msgid "seção com tamanho inválido"
+msgstr "sección con tamaño no válido"
+
+msgid "quantidade de itens impossível: {count}"
+msgstr "cantidad de elementos imposible: {count}"
+
+msgid "texto longo demais"
+msgstr "texto demasiado largo"
+
+msgid "texto sem terminador"
+msgstr "texto sin terminador"
+
+# src/manifest/json.rs
+
+msgid "o chunk {id} não tem {name}"
+msgstr "el chunk {id} no tiene {name}"
+
+msgid "hash inválido em {:?}"
+msgstr "hash no válido en {:?}"
+
+msgid "número em formato inválido"
+msgstr "número en formato no válido"
+
+msgid "número com tamanho inválido"
+msgstr "número con tamaño no válido"
+
+msgid "GUID inválido"
+msgstr "GUID no válido"
+
+msgid "SHA-1 inválido"
+msgstr "SHA-1 no válido"
+
+# src/manifest/mod.rs
+
+msgid "isso não é um manifest da Epic"
+msgstr "eso no es un manifest de Epic"
+
+msgid "não consegui ler o manifest"
+msgstr "no pude leer el manifest"
+
+msgid "o manifest é inconsistente"
+msgstr "el manifest es inconsistente"
+
+msgid "o chunk {} aparece duas vezes"
+msgstr "el chunk {} aparece dos veces"
+
+msgid "caminho inseguro: {:?}"
+msgstr "ruta insegura: {:?}"
+
+msgid "arquivo repetido: {:?}"
+msgstr "archivo repetido: {:?}"
+
+msgid "{:?} usa o chunk {}, que não existe"
+msgstr "{:?} usa el chunk {}, que no existe"
+
+msgid "{:?} passa do fim do chunk {}"
+msgstr "{:?} pasa del final del chunk {}"
+
+# src/pack.rs
+
+msgid "não há saves para empacotar"
+msgstr "no hay partidas para empaquetar"
+
+msgid "chunk sem SHA-1"
+msgstr "chunk sin SHA-1"
+
+msgid "grande demais para o formato"
+msgstr "demasiado grande para el formato"
+
+# src/saves.rs
+
+msgid "a nuvem está vazia"
+msgstr "la nube está vacía"
+
+msgid "não há saves no PC para enviar"
+msgstr "no hay partidas en el PC para enviar"
+
+msgid "{path} mudou durante a leitura; o jogo ainda está aberto?"
+msgstr "{path} cambió durante la lectura; ¿el juego sigue abierto?"
+
+msgid "os saves passam do limite de {limit} MB"
+msgstr "las partidas superan el límite de {limit} MB"
+
+msgid "a nuvem tem um save com data futura ({latest}); confira o relógio"
+msgstr "la nube tiene una partida con fecha futura ({latest}); revisa el reloj"
+
+msgid "a nuvem não mostrou a versão enviada"
+msgstr "la nube no mostró la versión enviada"
+
+msgid "a nuvem guardou um save diferente"
+msgstr "la nube guardó una partida diferente"
+
+msgid "prefixo inválido"
+msgstr "prefijo no válido"
+
+msgid "não consegui copiar {path}; nada foi alterado"
+msgstr "no pude copiar {path}; no se cambió nada"
+
+msgid "nome inválido: {}"
+msgstr "nombre no válido: {}"
+
+msgid "save com atalho"
+msgstr "partida con enlace"
+
+msgid "o save cita um pedaço que não existe"
+msgstr "la partida cita un fragmento que no existe"
+
+msgid "o save veio cortado"
+msgstr "la partida llegó cortada"
+
+msgid "{:?} veio corrompido da nuvem"
+msgstr "{:?} llegó dañado de la nube"
+
+msgid "não sei onde fica a pasta de saves {template:?}"
+msgstr "no sé dónde está la carpeta de partidas {template:?}"
+
+msgid "pasta de saves inválida: {template:?}"
+msgstr "carpeta de partidas no válida: {template:?}"
+
+msgid "a pasta de saves aponta para fora do jogo"
+msgstr "la carpeta de partidas apunta fuera del juego"
+
+# src/saves/shared.rs
+
+msgid "não consegui trocar os saves de conta; nada foi perdido"
+msgstr "no pude cambiar las partidas de cuenta; no se perdió nada"
+
+msgid "não consegui tirar {}"
+msgstr "no pude quitar {}"
+
+msgid "os saves mudaram durante a troca"
+msgstr "las partidas cambiaron durante el cambio"
+
+msgid "a cópia dos saves não ficou igual"
+msgstr "la copia de las partidas no quedó igual"
+
+# src/storage.rs
+
+msgid "não consegui preparar {}"
+msgstr "no pude preparar {}"
+
+msgid "não consegui proteger {}"
+msgstr "no pude proteger {}"
+
+msgid "{} não é deste usuário ou está estragado"
+msgstr "{} no es de este usuario o está dañado"
+
+msgid "não consegui travar {}"
+msgstr "no pude bloquear {}"
+
+# src/sys/windows.rs
+
+msgid "o Windows não gerou números aleatórios"
+msgstr "Windows no generó números aleatorios"
+
+msgid "o Windows não informou a pasta {folder:?}"
+msgstr "Windows no informó la carpeta {folder:?}"
+
+# src/terminal.rs
+
+msgid "falta escolher: {} ({})"
+msgstr "falta elegir: {} ({})"
+
+msgid "faltam {}:{:02}:{:02}"
+msgstr "faltan {}:{:02}:{:02}"
+
+msgid "Número (Enter = {}): "
+msgstr "Número (Enter = {}): "
+
+msgid "nada foi escolhido"
+msgstr "no se eligió nada"
+
+msgid "Digite um número de 1 a {}."
+msgstr "Escribe un número del 1 al {}."
+
+msgid "oauth.json inválido; confira client_id e client_secret"
+msgstr "oauth.json no es válido. Comprueba client_id y client_secret."
+
+msgid "configure o cliente OAuth da Epic em oauth.json para conectar uma conta"
+msgstr "Configura el cliente OAuth de Epic en oauth.json para conectar una cuenta."
